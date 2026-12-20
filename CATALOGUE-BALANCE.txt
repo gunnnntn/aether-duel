@@ -1,0 +1,44 @@
+Sprite Petir         Olympus    Common    Unit     cost1 1/2 eff0.2 value2.8 budget2.7 ratio1.04
+Prajurit Perunggu    Olympus    Common    Unit     cost2 2/3 eff0.6 value5.0 budget4.8 ratio1.04
+Pemanah Api          Olympus    Rare      Unit     cost3 3/3 eff1.0 value6.4 budget6.9 ratio0.93
+Pegasus              Olympus    Rare      Unit     cost3 2/4 eff1.2 value6.4 budget6.9 ratio0.93
+Minotaur Muda        Olympus    Rare      Unit     cost4 4/4 eff1.2 value8.4 budget9.0 ratio0.93
+Hercules             Olympus    Epic      Unit     cost6 5/7 eff1.6 value12.2 budget13.2 ratio0.92
+Achilles             Olympus    Epic      Unit     cost5 5/4 eff2.0 value10.2 budget11.1 ratio0.92
+Athena               Olympus    Epic      Unit     cost5 4/5 eff2.0 value10.0 budget11.1 ratio0.90
+Phoenix              Olympus    Legendary Unit     cost6 4/4 eff5.2 value12.4 budget13.2 ratio0.94
+Zeus                 Olympus    Legendary Unit     cost8 6/7 eff4.6 value16.2 budget17.4 ratio0.93
+Petir Olympus        Olympus    Rare      Spell    cost3 0/0 eff7.0 value7.0 budget6.9 ratio1.01
+Aegis                Olympus    Epic      Artefact cost4 0/0 eff8.5 value8.5 budget9.0 ratio0.94
+Nelayan Tombak       Sea        Common    Unit     cost2 2/3 eff0.6 value5.0 budget4.8 ratio1.04
+Kepiting Karang      Sea        Common    Unit     cost2 1/5 eff0.1 value5.1 budget4.8 ratio1.06
+Siren                Sea        Rare      Unit     cost3 2/3 eff2.4 value6.8 budget6.9 ratio0.99
+Hippocampus          Sea        Rare      Unit     cost3 3/4 eff0.8 value7.0 budget6.9 ratio1.01
+Nereid               Sea        Rare      Unit     cost3 2/4 eff1.4 value6.6 budget6.9 ratio0.96
+Scylla               Sea        Epic      Unit     cost6 5/6 eff2.6 value12.4 budget13.2 ratio0.94
+Triton               Sea        Epic      Unit     cost5 4/5 eff2.4 value10.4 budget11.1 ratio0.94
+Charybdis            Sea        Epic      Unit     cost6 3/7 eff3.6 value12.2 budget13.2 ratio0.92
+Kraken               Sea        Legendary Unit     cost8 5/8 eff4.6 value16.0 budget17.4 ratio0.92
+Poseidon             Sea        Legendary Unit     cost8 6/7 eff4.6 value16.2 budget17.4 ratio0.93
+Gelombang Pasang     Sea        Rare      Spell    cost4 0/0 eff8.2 value8.2 budget9.0 ratio0.91
+Trisula Poseidon     Sea        Epic      Artefact cost4 0/0 eff8.5 value8.5 budget9.0 ratio0.94
+Roh Pengembara       Underworld Common    Unit     cost1 1/2 eff0.2 value2.8 budget2.7 ratio1.04
+Prajurit Tulang      Underworld Common    Unit     cost2 2/3 eff0.6 value5.0 budget4.8 ratio1.04
+Anjing Kubur         Underworld Common    Unit     cost2 3/2 eff0.4 value5.0 budget4.8 ratio1.04
+Harpy                Underworld Rare      Unit     cost3 3/3 eff1.0 value6.4 budget6.9 ratio0.93
+Gorgon Muda          Underworld Rare      Unit     cost4 3/4 eff2.2 value8.4 budget9.0 ratio0.93
+Strix                Underworld Rare      Unit     cost3 2/3 eff2.4 value6.8 budget6.9 ratio0.99
+Charon               Underworld Epic      Unit     cost5 3/6 eff2.4 value10.2 budget11.1 ratio0.92
+Thanatos             Underworld Epic      Unit     cost6 5/5 eff3.2 value12.2 budget13.2 ratio0.92
+Medusa               Underworld Legendary Unit     cost7 4/6 eff5.2 value14.0 budget15.3 ratio0.92
+Cerberus             Underworld Legendary Unit     cost7 5/7 eff3.6 value14.2 budget15.3 ratio0.93
+Hades                Underworld Legendary Unit     cost8 6/7 eff4.6 value16.2 budget17.4 ratio0.93
+Kabut Styx           Underworld Rare      Spell    cost3 0/0 eff7.0 value7.0 budget6.9 ratio1.01
+Helm Hades           Underworld Epic      Artefact cost4 0/0 eff8.5 value8.5 budget9.0 ratio0.94
+Naga Aether          Fusion     Legendary Fusion   cost7 6/7 eff2.2 value13.8 budget15.3 ratio0.90
+Griffin Badai        Fusion     Epic      Fusion   cost5 4/5 eff2.2 value10.2 budget11.1 ratio0.92
+Hydra Api            Fusion     Legendary Fusion   cost7 5/8 eff2.8 value14.2 budget15.3 ratio0.93
+Leviathan Es         Fusion     Epic      Fusion   cost6 4/7 eff2.6 value12.2 budget13.2 ratio0.92
+Ksatria Eclipse      Fusion     Epic      Fusion   cost6 5/6 eff2.4 value12.2 budget13.2 ratio0.92
+Titan Aether         Fusion     Legendary Fusion   cost9 7/9 eff3.8 value18.0 budget19.5 ratio0.92
+TOTAL 43 OUT OF BAND []

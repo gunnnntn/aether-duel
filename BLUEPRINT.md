@@ -30,3 +30,30 @@ Durasi: kristal 30 + deck 24 + energi naik perlahan menargetkan 10–16 ronde �
 
 ## Visual
 Standar grafik Lantern: ACES, bayangan lembut, tekstur prosedural semua permukaan, palet desaturasi senja. Meja batu/kayu, alas rune, kartu 3D terangkat berbayang ilustrasi prosedural, lawan penyihir manusia halus bereaksi, HUD bersih. Mockup v2: `entry-cards/card-baru-mockup-v2.jpg` + `screenshots/mockup-v2.jpg` (arena batu melayang senja, 3 jalur kristal berlabel, penyihir manusia, fusion Naga Aether 3D keluar dari kartu; v1 ditolak QC: atap melayang/wajah emoji/naga bola). Full build tetap tunggu komentar Gun.
+
+## Card art direction update (Gun, 2026-12-21)
+- Hand cards are flat 2D cards facing the screen like physical cards, not tilted 3D planes.
+- Approved reference direction: detailed epic fantasy painted card illustrations (Zeus/Athena/Phoenix/Kraken/Pemanah Api sample), but do not make it overly AI-slop: clean composition, correct anatomy/hands/weapons, consistent style across cards, restrained glow/ornaments, readable subject and text, no random extra limbs/objects, no over-detailed mush.
+- Arena pillars must be deliberately and symmetrically laid out following the arena/lanes, not placed randomly or blocking play.
+
+### Anti-AI-slop research rules (Gun ordered research first, 2026-12-21)
+Research summary: Merriam-Webster defines slop as low-quality digital content usually produced in quantity by AI. Academic/report framing: superficial competence (looks skilled at a glance, weak substance underneath), asymmetric effort, and mass producibility; high-volume synthetic content optimized for engagement rather than depth. Visual tells discussed online/news: warped/extra/fused fingers and anatomy, garbled text, impossible physics/objects, inconsistent shadows/light source, over-smooth plastic skin/texture, over-saturated colours, generic symmetrical composition, repetitive sameness, engagement-bait surrealism, and unreviewed errors.
+Therefore Aether Duel art must be curated and QC'd piece by piece, not bulk-generated unchecked:
+- One clear subject and story moment per card; no generic epic mush.
+- Correct anatomy, hands/fingers, faces, weapons, armour, creature limbs; reject/regenerate failures.
+- One believable light source; consistent shadows/highlights; restrained saturation/glow; visible painterly texture, not plastic smoothness.
+- Varied composition/pose/background per card while keeping one consistent art style; avoid identical centred hero pose on every card.
+- Text/numbers are typeset by the game UI, never baked garbled AI lettering into art.
+- No engagement-bait absurdity, no random extra objects/limbs, no over-ornamented frames hiding weak art.
+- Every card inspected at full size and at hand size before acceptance.
+- Every played card emerges as a 3D form from its card, not only dragon/legendary. Common = small/simple emergence, rare = clearer creature/hero form, epic = large dramatic form, legendary = full cinematic emergence. Spells/artefacts manifest as 3D effect/object.
+
+## Update 2026-12-21 — katalog penuh, wujud 3D hidup, arena
+- Katalog penuh 43 kartu di `catalogue.py`: Olympus 12, Sea 12, Underworld 13, Fusion 6; common/rare/epic/legendary, unit/spell/artefact/fusion. Balance rumus blueprint, semua rasio 0.90–1.10 (cek `python3 catalogue.py`).
+- Art semua kartu: flat 2D menghadap layar, painterly terkendali, frame sederhana rarity bentuk+warna, teks/angka typeset UI (bukan baked AI text). Contact sheet per kubu + file kartu individual di `cards/`.
+- SEMUA kartu yang dimainkan muncul sebagai wujud 3D dari kartunya, bukan hanya naga: common kecil/sederhana, rare wujud jelas, epic besar dramatis, legendary sinematik penuh; spell/artefact mewujud sebagai efek/objek 3D.
+- Wujud 3D HIDUP, bukan patung: idle bernapas/bergoyang, berkedip/menoleh, sayap/tentakel/ekor/rambut/kain bergerak, partikel api/air/petir seperlunya, animasi summon/serang/kena/mati/fusion berskala rarity, reaksi kena damage dan kemenangan.
+- Kedatangan legendary & fusion = tontonan khusus: kartu berputar/naik, ledakan aether, kamera zoom/guncang, suara, wujud muncul dramatis. Kartu normal tetap muncul hidup dengan summon lebih sederhana.
+- Pilar arena: simetris mengikuti jalur/tepi arena, plinth/base duduk menyatu ke lantai, kapital/puncak, contact shadow/AO, material & weathering sama dengan lantai, perspektif/tinggi konsisten, tidak melayang/miring/clipping — sisi kanan wajib inspeksi full-size.
+- Arena varian: Batu Melayang Senja (original), Kuil Langit Olympus, Laut Dalam, Dunia Bawah Styx, Vulkanik Obsidian. Semua 3 jalur + kristal terbaca sama, pilar terintegrasi. Unlock: Senja awal; Olympus/Sea/Underworld terbuka saat menang campaign kubu itu; Vulkanik dari menang boss fusion pertama. Pemain pilih arena sebelum duel; arena tidak mengubah balance, hanya visual + efek jalur kosmetik.
+- Alur main (Gun): saat pemain memilih/memainkan kartu, kartu itu langsung muncul di lantai arena dalam wujud 3D yang SAMA dengan ilustrasi kartunya — karakter/makhluk sama, bahasa pose sama, warna/armour/senjata/aksesori sama, ukuran menurut rarity, di slot jalur pilihan dengan base + contact shadow, idle hidup. Legendary/fusion kedatangan sinematik khusus.
