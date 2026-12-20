@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER ARENA — Duel Tiga Jalur</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#160d1e;font-family:Georgia,'Times New Roman',serif;color:#ffe9c4}
+#c{position:fixed;inset:0}
+.hud{position:fixed;z-index:5;text-shadow:0 2px 8px #000}
+#top{top:12px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.panel{background:rgba(28,14,8,.78);border:1px solid #c9973f;border-radius:14px;padding:10px 16px;backdrop-filter:blur(4px);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#title{font-size:26px;letter-spacing:2px;color:#ffd98a}#sub{font-size:13px;color:#e8c9a0;font-style:italic}
+.big{font-size:22px;color:#ffd98a}.small{font-size:13px;color:#e8c9a0}
+#dialog{max-width:340px;font-style:italic;font-size:15px}
+#bottom{bottom:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+button{pointer-events:auto;cursor:pointer;font-family:inherit;font-size:18px;font-weight:bold;color:#2a1602;background:linear-gradient(#ffd98a,#e09a2e);border:2px solid #8a5a12;border-radius:14px;padding:14px 26px;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:default}
+#log{max-width:430px;font-size:14px;min-height:44px}
+#banner{top:38%;left:0;right:0;text-align:center;font-size:54px;font-weight:bold;letter-spacing:4px;color:#ffd98a;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 4px 24px #000,0 0 40px #e09a2e}
+#overlay{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,8,30,.35),rgba(8,3,16,.88))}
+.cardbox{max-width:640px;text-align:center;padding:34px 42px}
+.cardbox h1{font-size:46px;margin:0 0 6px;color:#ffd98a;letter-spacing:3px}
+.cardbox p{font-size:16px;line-height:1.55;color:#f3ddba}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,2,12,.55) 100%)}
+#hint{bottom:110px;left:0;right:0;text-align:center;font-size:15px;color:#ffe9c4;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas><div class="vig"></div>
+<div class="hud" id="top">
+ <div class="panel"><div id="title">AETHER ARENA</div><div id="sub">Duel Tiga Jalur — rebut tiga gerbang arena!</div>
+ <div class="small" id="round">Ronde 1</div></div>
+ <div class="panel" id="dialog">🎭 <b id="oppName">Kael, Void Champion</b><br><span id="oppLine">"Berani masuk arena gue? Gaskeun!"</span><br><span class="big" id="oppHp">❤ 20</span> <span class="small" id="oppHand"></span></div>
+</div>
+<div class="hud" id="banner"></div>
+<div class="hud" id="hint"></div>
+<div class="hud" id="bottom">
+ <div class="panel"><span class="big" id="myHp">❤ 20</span><br><span class="small" id="energy">⚡ Energi 3/3</span><br><span class="small" id="deckInfo"></span></div>
+ <div class="panel" id="log">Klik kartu di tangan, lalu klik jalur untuk menurunkannya.</div>
+ <button id="endBtn">SELESAI GILIRAN ▸</button>
+</div>
+<div id="overlay"><div class="panel cardbox">
+<h1>🎪 AETHER ARENA</h1><p><b>Duel Tiga Jalur</b> — blueprint baru, bukan deckbuilder.<br>
+Turunkan kartu ke <b>3 jalur gerbang</b>. Tiap akhir giliran, kartu berhadapan saling serang;
+jalur kosong menembus ke nyawa lawan. Kumpulkan <b>combo satu suku</b> (Legion / Shadow / Arcane) di satu jalur untuk bonus serangan!</p>
+<p>⚡ Energi naik tiap ronde • 🃏 Klik kartu → klik jalur • ✨ Kartu sihir langsung berefek<br>
+Menang = pilih 1 kartu koleksi baru untuk duel berikutnya.</p>
+<button id="startBtn">MULAI DUEL</button>
+</div></div>
+<script src="vendor/three.min.js"></script>
+<script src="src/main.js"></script>
+</body></html>
