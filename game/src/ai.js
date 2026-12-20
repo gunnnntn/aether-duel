@@ -134,6 +134,7 @@ function decide(state,side,profile){
   const options=[];
   s.hand.forEach((slug,i)=>{
     const c=C[slug]; if(c.cost>s.energy) return;
+    if(c.type==='Fusion') return; // split-overflow fusion in hand: not playable (was scored as a spell -> illegal)
     if(c.type==='Unit'){ const slot=bestSlot(state,side,pers,slug); if(!slot) return;
       let sc=c.atk+c.hp*0.8 + laneScore(state,side,slot.lane,pers)*0.4 - c.cost*0.3;
       if(pers==='fusion'&&laneMine(state,side,slot.lane).length===1) sc+=4;

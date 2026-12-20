@@ -11,8 +11,9 @@
 // (balance plan §6: <4 cannot fuse; tiers 4/5/6/8 -> nominal cost 5/6/7/9; exact
 // recipes from DATA.FUSIONS take precedence when ingredients match and gate is met).
 // Keywords: shield / poison / double-attack / revive-once / buff (+ flying, freeze, burn...).
-// Lane effects rotate: each round one lane is EMPOWERED (Api->Es->Badai): Api burn 2,
-// Es freeze chance 40%, Badai +2 ATK. Base lane effects always apply.
+// Lane effects rotate: each round one lane is EMPOWERED (Api->Es->Badai):
+// Es freeze chance 40% when empowered (20% base); Api burn 1 and Badai +1 ATK
+// are flat (empowered extras removed in 2026-12-21 balance tuning).
 // Turn timer: tickTimer(state,dtSeconds) auto-ends the turn at state.turnTimeLimit (default 90s).
 // Events (state.events, UI drains them): summon, arrival (legendary/fusion special entrance),
 // attack, damage, death, revive, fusionStart, split, hero, spell, artefact, crystalDamage,
@@ -74,7 +75,7 @@ function freeSlots(state,side,lane){ const out=[]; const lanes = lane==null?[0,1
 
 function effAtk(state,u){
   const c=C[u.slug]; let a=c.atk + (u.bonusAtk||0);
-  if(u.lane===2) a+= empoweredLane(state)===2?2:1;        // Badai lane buff (empowered: +2)
+  if(u.lane===2) a+= 1;        // Badai lane buff +1 (flat; empowered +2 removed for balance)
   if(c.fx==='esBonus' && u.lane===1) a+=1;                // Nelayan Tombak
   if(c.fx==='enrage' && u.hp<u.maxHp) a+=1;               // Minotaur Muda
   for(const f of units(state,u.side)){
@@ -315,8 +316,11 @@ function playCard(state,side,handIdx,target){
   const s=state.sides[side]; if(state.winner!==null||state.turn!==side) return {ok:false,why:'bukan giliranmu'};
   const slug=s.hand[handIdx]; if(!slug) return {ok:false,why:'kartu tidak ada'};
   const c=C[slug];
+  // Fusion cards are never playable from hand (only born from fuse()); one can
+  // land in hand when a nested fusion is split with no free slot (splitFusion).
+  if(c.type==='Fusion') return {ok:false,why:'kartu fusion tidak bisa dimainkan dari tangan'};
   if(c.cost>s.energy) return {ok:false,why:'energi kurang'};
-  if(c.type==='Unit'||c.type==='Fusion'){
+  if(c.type==='Unit'){
     const {lane,slot}=target;
     if(lane==null||slot==null||state.board[lane][side][slot]) return {ok:false,why:'slot tidak kosong'};
     s.energy-=c.cost; s.hand.splice(handIdx,1);
@@ -544,8 +548,8 @@ function heroPower(state,side,target){
     case 'Sea': {
       pay(1);
       const bl=densestLane(state,foe);
-      units(state,foe).filter(t=>t.lane===bl).forEach(t=>damageUnit(state,t,(t.fusionOf||['Epic','Legendary'].includes(C[t.slug].rarity))?2:1,'hero-poseidon')); // balance 2026-12-21: wave 2 vs epic/legendary/fusion, 1 else (Sea 43.2% vs Olympus, flat 2 broke Sea/Underworld 60.1%)
-      healCrystal(state,side,weakestCrystalLane(state,side),1); // Poseidon heal weakest 1 (bugfix 2026-12-21: was always lane 0)
+      units(state,foe).filter(t=>t.lane===bl).forEach(t=>damageUnit(state,t,1,'hero-poseidon'));
+      healCrystal(state,side,weakestCrystalLane(state,side),2); // Poseidon heal weakest 2 (bugfix 2026-12-21: was always lane 0)
       break; }
     case 'Underworld': { // panggil roh / hisap jiwa
       const free=target.lane!=null&&target.slot!=null&&!state.board[target.lane][side][target.slot]
@@ -698,7 +702,7 @@ function combat(state){
           if(C[h.fromSlug].fx==='burn') t.burn+=1;              // Pemanah Api
           if((C[h.fromSlug].fx==='poison1'||h.fromSlug==='hercules')&&t.poison<3){ t.poison+=1;
             ev(state,{type:'poison',uid:t.uid,side:t.side,lane:t.lane,slot:t.slot,stacks:t.poison}); }
-          if(h.lane===0) t.burn+= empoweredLane(state)===0?2:1; // jalur Api membakar (empowered: 2)
+          if(h.lane===0) t.burn+= 1; // jalur Api membakar 1 (balance 2026-12-21: empowered burn 2->1, Olympus 57% vs Sea)
           if(h.lane===1&&rng(state)<(empoweredLane(state)===1?0.40:0.20)) rootUnit(state,t,1,'jalur-es'); // Es membekukan
         }
       }
@@ -715,7 +719,7 @@ function combat(state){
           damageUnit(state,attacker,effAtk(state,t),t.slug);
           if(attacker.hp>0){ if(C[t.slug].fx==='burn') attacker.burn+=1;
             if((C[t.slug].fx==='poison1'||t.slug==='hercules')&&attacker.poison<3) attacker.poison+=1;
-            if(t.lane===0) attacker.burn+= empoweredLane(state)===0?2:1; }
+            if(t.lane===0) attacker.burn+= 1; }
         }
       }
     }
@@ -780,17 +784,41 @@ function buildDeck(state,faction,quality){
   const pool=DATA.CARDS.filter(c=>c.faction===faction||(ally&&c.faction===ally));
   const w={Common:10-5*quality,Rare:7,Epic:3+4*quality,Legendary:1+3.5*quality};
   const weight=c=>w[c.rarity]*(c.faction===faction?1:0.45);
-  const deck=[],counts={};
-  let guard=0;
-  while(deck.length<24&&guard++<5000){
-    let tot=0; for(const c of pool) tot+=weight(c);
-    let r=rng(state)*tot, pick=pool[0];
-    for(const c of pool){ r-=weight(c); if(r<=0){ pick=c; break; } }
-    const cap=pick.type==='Artefact'?1:(pick.rarity==='Legendary'?2:3);
-    if((counts[pick.slug]||0)>=cap) continue;
-    counts[pick.slug]=(counts[pick.slug]||0)+1; deck.push(pick.slug);
+  // Composition caps (QA 2026-12-21), on top of the per-slug cap below
+  // (Artefact 1 / Legendary 2 / other 3 copies of one slug):
+  // ally-faction cards <=8, Artefact <=1 total, Legendary <=4 total, Spell <=4 total.
+  // Greedy picks can paint into a corner (23 cards, every cap maxed, nothing
+  // eligible — seen in audit for Celtic/Mesopotamian/Polynesian), so a stuck
+  // attempt restarts with fresh rng draws; a completable deck always exists
+  // for current pools (max feasible 28-34) and stuck attempts are ~0.1%.
+  let best=[];
+  for(let attempt=0;attempt<100;attempt++){
+    const deck=[],counts={},comp={ally:0,artefact:0,legendary:0,spell:0};
+    const eligible=c=>{
+      const cap=c.type==='Artefact'?1:(c.rarity==='Legendary'?2:3);
+      if((counts[c.slug]||0)>=cap) return false;
+      if(ally&&c.faction===ally&&comp.ally>=8) return false;
+      if(c.type==='Artefact'&&comp.artefact>=1) return false;
+      if(c.rarity==='Legendary'&&comp.legendary>=4) return false;
+      if(c.type==='Spell'&&comp.spell>=4) return false;
+      return true;
+    };
+    while(deck.length<24){
+      const avail=pool.filter(eligible);
+      if(!avail.length) break; // cornered: restart attempt
+      let tot=0; for(const c of avail) tot+=weight(c);
+      let r=rng(state)*tot, pick=avail[avail.length-1];
+      for(const c of avail){ r-=weight(c); if(r<=0){ pick=c; break; } }
+      counts[pick.slug]=(counts[pick.slug]||0)+1; deck.push(pick.slug);
+      if(ally&&pick.faction===ally) comp.ally++;
+      if(pick.type==='Artefact') comp.artefact++;
+      if(pick.rarity==='Legendary') comp.legendary++;
+      if(pick.type==='Spell') comp.spell++;
+    }
+    if(deck.length===24) return deck;
+    if(deck.length>best.length) best=deck;
   }
-  return deck;
+  return best; // unreachable for current pools; longest cap-legal deck found
 }
 // ---- legal moves / public view / save-resume -------------------------------
 // Every action a side may take right now. AI picks from these; UI can highlight
@@ -799,7 +827,8 @@ function legalMoves(state,side){
   const out=[]; if(state.winner!==null||state.turn!==side) return out;
   const s=state.sides[side], foe=1-side;
   s.hand.forEach((slug,i)=>{ const c=C[slug]; if(c.cost>s.energy) return;
-    if(c.type==='Unit'||c.type==='Fusion')
+    if(c.type==='Fusion') return; // fusion cards in hand (split overflow) are not playable
+    if(c.type==='Unit')
       for(const f of freeSlots(state,side)) out.push({kind:'play',handIdx:i,slug,target:f});
     else if(c.type==='Artefact') out.push({kind:'play',handIdx:i,slug,target:{}});
     else if(c.fx==='spellBolt'||c.fx==='freeze1'){

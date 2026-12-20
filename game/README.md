@@ -45,14 +45,14 @@ Model gallery: `gallery.html` (all 43 procedural 3D models, click to view live;
   (half the fusion's HP each; a part returns to hand if no slot is free)
   and applies −2 ATK for a round.
 - **Hero powers** (2 energy, once/turn): Zeus — 3 damage to a unit
-  (4 vs fusion/legendary; or 2 to the weakest crystal); Poseidon — wave:
-  1 damage to enemy units in their densest lane + heal your weakest crystal 2;
-  Hades — summon a 0/1 Jiwa token in a chosen slot (drain 2 life + heal 2
-  if the board is full).
+  (or 2 to the weakest crystal); Poseidon — wave: 1 damage to enemy units in
+  their densest lane + heal your weakest crystal 2; Hades — summon a 0/1 Jiwa
+  token in a chosen slot (drain 2 life + heal 2 if the board is full).
 - **Lane effects:** Api attacks burn the target (1 damage at the start of its
   owner's turn); units attacked in Es have a 20% chance to freeze (skip their
   next attack); units in Badai get +1 ATK. One lane is *empowered* each round
-  in rotation (Api burn 2 / Es freeze 40% / Badai +2 ATK), shown in the HUD.
+  in rotation (Es freeze 40% when empowered; Api burn 1 and Badai +1 ATK are
+  flat after balance tuning — empowered Api/Badai grant no extra), shown in the HUD.
 - **Last Stand:** first time any of your crystals drops to ≤8 HP you gain
   +1 energy and draw 1 (once per player).
 - 90-second turn timer (auto end), surrender button, autosave to localStorage
@@ -77,10 +77,13 @@ node sim.mjs 500   # 500 games per faction pairing = 1500 games
 Tuning was done only via hero powers, lane effects, second-player compensation
 and revive strength — never catalogue stats. Target: every faction pairing
 inside 45–55%, ~13 rounds/game (≈10–13 minutes at human pace).
-QA 2026-12-21: Zeus bolt vs fusion/legendary 5→4 (Olympus was 55.4% vs Sea);
-`node sim.mjs 1000 --quick` (3000 games) then read Olympus/Sea 52.1/47.9,
-Olympus/Underworld 46.6/53.4, Sea/Underworld 53.3/46.7, first-player 52.3%,
-avg 13.1 rounds, 0 illegal actions, 0 crashes.
+QA 2026-12-21 (after parallel catalogue retune shifted Olympus to 58.2% vs Sea):
+Zeus bolt flat 3 (no fusion/legendary bonus), Poseidon heal fixed to weakest
+crystal, Api empowered burn 2→1, Badai empowered +2→+1 ATK.
+`node sim.mjs 2000 --quick` (6000 games): Olympus/Sea 54.9/45.1,
+Olympus/Underworld 49.3/50.7, Sea/Underworld 54.9/45.1, first-player 50.6%,
+avg 13.8 rounds, 0 illegal actions, 0 crashes. Note data.js/engine.js were
+being edited by the parallel team during QA; re-run sim after their retune lands.
 
 ## Playtest
 
@@ -121,8 +124,10 @@ Other modules present from parallel work (`src/models.js`, `src/hud.js`,
 - Models are detailed procedural low-poly (tapered limbs, shaped wings,
   chained tails/tentacles, armour/weapons/accessories per card), not sculpted
   AAA meshes; identity is carried by silhouette, colours and signature items.
-- Worst case 12 units ≈ 250k triangles / ~450 draw calls after static-merge;
-  smooth on a mid phone GPU is the target, but only SwiftShader was available
-  here for measurement, so real-device FPS is unverified.
+- Gallery models (models3d.js): 43/43, avg 19,825 tris, max Hydra Api 69,668;
+  12 heaviest = 411,243 tris / 499 meshes. Battle now loads the parallel team's
+  models.js: full board (12 heaviest) measured 397,503 tris / 2,123 draw calls
+  and ~1 fps under SwiftShader — draw calls are the perf risk on real phones;
+  real-device FPS is unverified (only SwiftShader available here).
 - Draft pool is the full faction catalogue; collection is the earned album
   (wins add cards) rather than a draft gate, so the game is playable from run one.

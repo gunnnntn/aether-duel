@@ -89,7 +89,23 @@ function draftOffers(){
   const ally=DATA.ALLIES&&DATA.ALLIES[selFaction]; // kubu Fase 1 draft hybrid dgn sekutu
   const pool=DATA.CARDS.filter(c=>c.faction===selFaction||(ally&&c.faction===ally));
   const counts={}; draftDeck.forEach(s=>counts[s]=(counts[s]||0)+1);
-  const avail=pool.filter(c=>(counts[c.slug]||0)<6);
+  // Same composition caps as engine.buildDeck (QA 2026-12-21): ally <=8,
+  // Artefact <=1 total, Legendary <=4 total, Spell <=4 total. One pick adds
+  // 3 copies, so a card is offered only if +3 stays within its cap — an
+  // Artefact pick (+3) would break the <=1 cap, so artefacts are not offered
+  // in manual draft (auto-deck via buildDeck can still carry 1). Per-slug
+  // copies stay capped at 6 (two picks of one slug) as before.
+  const comp={ally:0,artefact:0,legendary:0,spell:0};
+  draftDeck.forEach(s=>{ const c=C[s]; if(!c) return;
+    if(ally&&c.faction===ally) comp.ally++;
+    if(c.type==='Artefact') comp.artefact++;
+    if(c.rarity==='Legendary') comp.legendary++;
+    if(c.type==='Spell') comp.spell++; });
+  const avail=pool.filter(c=>(counts[c.slug]||0)+3<=6
+    &&!(ally&&c.faction===ally&&comp.ally+3>8)
+    &&!(c.type==='Artefact'&&comp.artefact+3>1)
+    &&!(c.rarity==='Legendary'&&comp.legendary+3>4)
+    &&!(c.type==='Spell'&&comp.spell+3>4));
   const offers=[]; let guard=0;
   while(offers.length<3&&guard++<200){
     const w={Common:10,Rare:7,Epic:4,Legendary:2};
@@ -531,6 +547,7 @@ function onHandClick(i){
   SFX.unlock();
   if(G.selHand===i){ clearTargeting(); hint(null); return; }
   const slug=G.state.sides[0].hand[i], c=C[slug];
+  if(c.type==='Fusion'){ SFX.error(); hint(`${c.name} kartu fusion — tidak bisa dimainkan dari tangan, hanya lahir dari fusion dua unit.`); return; }
   if(c.cost>G.state.sides[0].energy){ SFX.error(); hint(`Energi kurang: ${c.name} butuh ${c.cost}⚡.`); return; }
   G.selHand=i; G.selUnit=null; G.fusePair=null; updateFuseButton(); renderHand();
   if(c.type==='Unit'){
