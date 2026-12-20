@@ -1,0 +1,105 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AETHER DUEL — Galeri Model 3D (models.js, 43 kartu)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14101e;color:#ffe9c4;font-family:Georgia,serif;overflow:hidden}
+#c{position:fixed;inset:0}
+#head{position:fixed;top:0;left:0;right:0;z-index:3;text-align:center;padding:8px;pointer-events:none;
+ background:linear-gradient(rgba(10,6,18,.85),transparent)}
+#head b{font-size:20px;letter-spacing:3px;color:#ffd98a}
+#head span{display:block;font-size:12px;color:#cdb4ff;font-style:italic}
+.lbl{position:fixed;z-index:2;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000;
+ font-size:13px;font-weight:bold;color:#ffe9c4;transform:translateX(-50%);white-space:nowrap}
+.lbl small{display:block;font-size:10px;font-weight:normal;color:#cdb4ff;letter-spacing:1px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="head"><b>AETHER DUEL — MODEL 3D HIDUP</b><span id="sub">43 kartu • prosedural Three.js • idle hidup</span></div>
+<script src="vendor/three.min.js"></script>
+<script src="src/data.js"></script>
+<script src="src/models.js"></script>
+<script>
+(function(){
+var q=new URLSearchParams(location.search);
+var ids=AD.MODELS.MODEL_IDS.slice();
+if(q.get('faction'))ids=ids.filter(function(id){return AD.MODELS.META[id][1]===q.get('faction')});
+if(q.get('only'))ids=q.get('only').split(',').filter(function(id){return AD.MODELS.META[id]});
+var cols=parseInt(q.get('cols')||(ids.length>20?6:ids.length>6?4:3),10);
+var rows=Math.ceil(ids.length/cols);
+var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+var scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffe0c0,0x2c1c3e,1.15));
+var sun=new THREE.DirectionalLight(0xffc98a,2.6);sun.position.set(6,10,8);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18;
+scene.add(sun);
+var fill=new THREE.DirectionalLight(0x9db8ff,.7);fill.position.set(-8,6,10);scene.add(fill);
+var BG={Olympus:0x2e2118,Sea:0x12242f,Underworld:0x1c1628,Fusion:0x261430};
+var cells=[];
+ids.forEach(function(id,i){
+  var m=AD.MODELS.buildModel(id,THREE);
+  var col=i%cols,row=Math.floor(i/cols);
+  var holder=new THREE.Group();
+  holder.position.set(col*7,(rows-1-row)*7,0);
+  var disc=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.18,.16,28),
+    new THREE.MeshStandardMaterial({color:0x3a3049,roughness:.9}));
+  disc.position.y=-.08;disc.receiveShadow=true;
+  var ds=.55+m.userData.meta.scale*.62;disc.scale.set(ds,1,ds);holder.add(disc);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(1.02,.03,8,44),
+    new THREE.MeshBasicMaterial({color:AD.MODELS.RARITY_COLOR[m.userData.rarity]}));
+  rim.rotation.x=Math.PI/2;rim.position.y=.01;rim.scale.set(ds,ds,ds);holder.add(rim);
+  holder.add(m);scene.add(holder);
+  holder.updateMatrixWorld(true);
+  var box=new THREE.Box3(),tmp=new THREE.Box3();
+  m.traverse(function(o){if(o.isMesh){tmp.setFromObject(o);box.union(tmp)}});
+  var size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  center.x-=holder.position.x;center.y-=holder.position.y;
+  var card=AD.DATA&&AD.DATA.bySlug[id];
+  var lbl=document.createElement('div');lbl.className='lbl';
+  lbl.innerHTML=(card?card.name:id)+'<small>'+m.userData.faction+' • '+m.userData.rarity+
+    ' • '+m.userData.meta.meshes+' mesh</small>';
+  document.body.appendChild(lbl);
+  cells.push({id:id,model:m,holder:holder,col:col,row:row,size:size,center:center,lbl:lbl,
+    bg:BG[m.userData.faction]||0x1c1628});
+});
+document.getElementById('sub').textContent=ids.length+' kartu • prosedural Three.js (models.js) • idle hidup'+
+  (q.get('faction')?' • '+q.get('faction'):'');
+var cam=new THREE.PerspectiveCamera(40,1,.1,100);
+function resize(){renderer.setSize(innerWidth,innerHeight)}
+addEventListener('resize',resize);resize();
+var t0=performance.now(),fixedT=q.get('t')?parseFloat(q.get('t')):null;
+function frame(){
+  if(!q.get('still'))requestAnimationFrame(frame);
+  var t=fixedT!=null?fixedT:(performance.now()-t0)/1000;
+  var W=innerWidth,H=innerHeight,headH=54;
+  var cw=W/cols,ch=(H-headH)/rows;
+  renderer.setScissorTest(true);
+  cells.forEach(function(cell){cell.holder.visible=false});
+  cells.forEach(function(cell){
+    cell.holder.visible=true;
+    cell.model.userData.idle(t);
+    cell.model.rotation.y=Math.sin(t*.45+cell.col)*.38;
+    var x=cell.col*cw,y=H-headH-(cell.row+1)*ch;
+    renderer.setViewport(x,y,cw,ch);renderer.setScissor(x,y,cw,ch);
+    renderer.setClearColor(cell.bg,1);
+    cam.aspect=cw/ch;
+    var fit=Math.max(cell.size.y*1.12,cell.size.x/cam.aspect,cell.size.z*.9)*1.58;
+    var dist=fit/(2*Math.tan(cam.fov*Math.PI/360));
+    var cy=cell.holder.position.y+cell.center.y;
+    cam.position.set(cell.holder.position.x+dist*.40,cy+dist*.22,dist*.90);
+    cam.lookAt(cell.holder.position.x,cy,0);
+    cam.updateProjectionMatrix();
+    renderer.render(scene,cam);
+    cell.holder.visible=false;
+    cell.lbl.style.left=(x+cw/2)+'px';
+    cell.lbl.style.top=(headH+cell.row*ch+ch-40)+'px';
+  });
+  renderer.setScissorTest(false);
+}
+frame();
+window.__GALLERY={count:ids.length,ids:ids,
+  meshes:cells.map(function(c){return c.model.userData.meta.meshes})};
+})();
+</script></body></html>

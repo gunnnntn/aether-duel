@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aether Duel — Galeri 3D 43 Model</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#160b24;color:#ffe9c4;font-family:Georgia,serif;padding:18px}
+h1{color:#ffd98a;letter-spacing:3px;text-align:center}
+.sub{text-align:center;color:#cdb4ff;margin:8px 0 18px;line-height:1.5}
+h2{color:#ffd98a;letter-spacing:2px;margin:22px 0 10px;border-bottom:1px solid #6b4a8a;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.cell{background:linear-gradient(160deg,rgba(42,24,60,.9),rgba(20,10,34,.9));border:1.5px solid #6b4a8a;
+ border-radius:12px;padding:8px;text-align:center;cursor:pointer}
+.cell:hover{border-color:#ffd98a}
+.cell img.model{width:100%;height:210px;object-fit:contain;display:block;
+ background:radial-gradient(ellipse at 50% 82%,rgba(255,190,110,.28),rgba(20,10,34,.2) 62%)}
+.cell .row{display:flex;gap:8px;align-items:center;margin-top:6px;text-align:left}
+.cell img.card{width:44px;border-radius:5px;border:1px solid #6b4a8a}
+.cell b{color:#ffe9c4;font-size:14.5px}.cell .meta{font-size:11.5px;color:#cdb4ff;line-height:1.4}
+#live{position:fixed;inset:0;background:rgba(10,4,20,.9);display:none;z-index:5;
+ align-items:center;justify-content:center;flex-direction:column}
+#live canvas{width:min(92vw,760px);height:min(72vh,560px);border:1.5px solid #c9973f;border-radius:14px}
+#live-title{color:#ffd98a;font-size:26px;letter-spacing:2px;margin-bottom:10px}
+#live-meta{color:#cdb4ff;margin-top:10px;text-align:center;line-height:1.55;max-width:760px}
+.btn{cursor:pointer;font-family:inherit;font-weight:bold;color:#2a1602;margin-top:14px;
+ background:linear-gradient(#ffe3a1,#e09a2e);border:1.5px solid #8a5a12;border-radius:11px;padding:10px 24px}
+a{color:#ffd98a}
+</style></head><body>
+<h1>GALERI 3D AETHER DUEL</h1>
+<p class="sub">Wujud 3D prosedural (kode lokal, Three.js) untuk <b>semua 43 kartu</b> — bukan gambar datar.
+Klik model untuk melihatnya hidup berputar. <a href="index.html">← Kembali ke game</a></p>
+<div id="root"></div>
+<div id="live"><div id="live-title"></div><canvas id="live-gl"></canvas>
+<div id="live-meta"></div><button class="btn" id="live-close">Tutup</button></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/data.js"></script>
+<script src="src/models3d.js"></script>
+<script>
+(function(){
+const {DATA,MODELS}=window.AD;
+const params=new URLSearchParams(location.search);
+const only=params.get('sheet'); // ?sheet=Olympus|Sea|Underworld|Fusion
+// offscreen renderer for thumbnails
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});
+renderer.setSize(360,360); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffd9b0,0x2c1c3e,1.0));
+const sun=new THREE.DirectionalLight(0xffb37a,2.6); sun.position.set(-6,10,7);
+sun.castShadow=true; sun.shadow.mapSize.set(512,512); scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9db8ff,0.7); fill.position.set(7,5,9); scene.add(fill);
+// stone plinth + contact shadow catcher
+const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.8,0.32,28),
+  new THREE.MeshStandardMaterial({color:0x4c4258,roughness:0.9}));
+plinth.position.y=-0.16; plinth.receiveShadow=true; scene.add(plinth);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.045,10,44),
+  new THREE.MeshStandardMaterial({color:0xc9973f,emissive:0x8a5a12,emissiveIntensity:0.7,metalness:0.7,roughness:0.35}));
+ring.rotation.x=Math.PI/2; ring.position.y=0.02; scene.add(ring);
+const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
+const stats={};
+function snapshot(slug,angle){
+  const root=MODELS.buildModel(slug); root.userData.seed=1.7;
+  root.scale.setScalar(MODELS.RARITY_SCALE[DATA.bySlug[slug].rarity]||1);
+  root.rotation.y=angle!=null?angle:0.5;
+  scene.add(root);
+  MODELS.animateModel(root,1.3,null,null);
+  camera.position.set(0,2.5,6.4); camera.lookAt(0,1.25,0);
+  renderer.render(scene,camera);
+  const url=renderer.domElement.toDataURL('image/png');
+  stats[slug]=root.userData.stats;
+  scene.remove(root);
+  return url;
+}
+const rootEl=document.getElementById('root');
+const factions=only?[only]:['Olympus','Sea','Underworld','Fusion'];
+for(const fac of factions){
+  const h=document.createElement('h2');
+  h.textContent=(fac==='Fusion'?'FUSION':DATA.FACTIONS[fac].name.toUpperCase())+
+    ' — '+DATA.CARDS.filter(c=>c.faction===fac).length+' model';
+  rootEl.appendChild(h);
+  const grid=document.createElement('div'); grid.className='grid'; rootEl.appendChild(grid);
+  for(const c of DATA.CARDS.filter(x=>x.faction===fac)){
+    const cell=document.createElement('div'); cell.className='cell'; cell.id='cell-'+c.slug;
+    const img=snapshot(c.slug);
+    cell.innerHTML=`<img class="model" src="${img}" alt="Model 3D ${c.name}">
+      <div class="row"><img class="card" src="assets/cards/${c.slug}.jpg" alt="Kartu ${c.name}">
+      <div><b>${c.name}</b><div class="meta">${c.rarity} ${c.type} · ${c.cost}⚡ ${c.type==='Unit'||c.type==='Fusion'?c.atk+'/'+c.hp:''}<br>
+      ${c.effect}<br>${stats[c.slug].triangles.toLocaleString()} tris · ${stats[c.slug].meshes} mesh</div></div></div>`;
+    cell.onclick=()=>openLive(c);
+    grid.appendChild(cell);
+  }
+}
+window.__galleryStats=stats;
+window.__snapshot=snapshot;
+// live rotating view
+let liveRenderer=null,liveRoot=null,liveRAF=0;
+function openLive(c){
+  document.getElementById('live').style.display='flex';
+  document.getElementById('live-title').textContent=c.name+' — '+c.epithet;
+  document.getElementById('live-meta').textContent=
+    `${c.rarity} ${c.type} · biaya ${c.cost} · ${c.effect} · `+
+    `${stats[c.slug].triangles.toLocaleString()} segitiga · ${stats[c.slug].meshes} mesh`;
+  const canvas=document.getElementById('live-gl');
+  if(!liveRenderer){ liveRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+    liveRenderer.shadowMap.enabled=true; liveRenderer.toneMapping=THREE.ACESFilmicToneMapping; }
+  liveRenderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  if(liveRoot) scene.remove(liveRoot);
+  liveRoot=MODELS.buildModel(c.slug); liveRoot.userData.seed=2.3;
+  liveRoot.scale.setScalar(MODELS.RARITY_SCALE[c.rarity]||1);
+  scene.add(liveRoot);
+  const cam=new THREE.PerspectiveCamera(40,canvas.clientWidth/canvas.clientHeight,0.1,100);
+  const t0=performance.now();
+  cancelAnimationFrame(liveRAF);
+  (function loop(){ liveRAF=requestAnimationFrame(loop);
+    const t=(performance.now()-t0)/1000;
+    liveRoot.rotation.y=Math.sin(t*0.55)*0.85+0.35;
+    MODELS.animateModel(liveRoot,t,Math.max(0,Math.sin(t*0.9))>0.92?0.5:null,
+      Math.sin(t*0.9)>0.92?'attack':null);
+    cam.position.set(0,2.6,6.6); cam.lookAt(0,1.25,0);
+    liveRenderer.render(scene,cam);
+  })();
+}
+document.getElementById('live-close').onclick=()=>{
+  document.getElementById('live').style.display='none'; cancelAnimationFrame(liveRAF);
+  if(liveRoot){ scene.remove(liveRoot); liveRoot=null; } };
+})();
+</script></body></html>

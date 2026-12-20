@@ -1,0 +1,285 @@
+/* AETHER DUEL — hud.css (Agent 4: UI/HUD + flat 2D hand cards)
+   Layout contract (no overlap by construction):
+   - Overlay is a fixed inset-0 layer, pointer-events:none; only buttons/cards
+     re-enable pointer events, so the 3D arena stays clickable everywhere else.
+   - Top row: [title] [fusion banner] [opponent] in one flex row with gaps;
+     the fusion banner shrinks/hides its subtitle before anything can collide.
+   - Bottom row: [hero panel] [hand, flex:1, centred] [actions] in one flex
+     row. Card width is derived from viewport width minus the fixed side
+     panels (--ad-fixed), and cards may flex-shrink, so 5-7 cards can never
+     push into the hero panel or the buttons at 1280x720 or narrow widths.
+   - Log sits above the hero panel (bottom offset = hand height + gap).
+   - <=680px: hero/actions become chips above a full-width hand; log compacts.
+   Hand cards are flat DOM cards facing the screen (never tilted 3D planes):
+   art image + UI-typeset name/cost/ATK/HP/effect, rarity by frame colour
+   AND shape (corner radius + cost-gem shape + rarity label). */
+
+.ad-hud{
+  --ad-gold:#c9973f; --ad-gold-lt:#ffd98a; --ad-ink:#ffe9c4; --ad-ink-dim:#e8c9a0;
+  --ad-panel:linear-gradient(160deg,rgba(38,20,52,.90),rgba(18,9,28,.90));
+  --ad-hero-w:196px; --ad-act-w:164px;
+  /* hero + actions + row gaps + side padding + hand gaps, for card sizing */
+  --ad-fixed:472px;
+  --ad-card-w:clamp(56px,calc((100vw - var(--ad-fixed))/5),124px);
+  position:fixed; inset:0; z-index:10; pointer-events:none;
+  font-family:Georgia,'Times New Roman',serif; color:var(--ad-ink);
+  text-shadow:0 2px 8px rgba(0,0,0,.8);
+}
+.ad-hud *{box-sizing:border-box}
+.ad-panel{
+  background:var(--ad-panel); border:1px solid var(--ad-gold); border-radius:14px;
+  padding:9px 14px; box-shadow:0 8px 30px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,217,138,.15);
+}
+
+/* ---------- top row ---------- */
+.ad-top{
+  position:absolute; top:12px; left:14px; right:14px;
+  display:flex; justify-content:space-between; align-items:flex-start; gap:12px;
+}
+.ad-title{flex:0 1 300px; min-width:0}
+.ad-title h1{
+  margin:0; font-size:25px; letter-spacing:3px; color:var(--ad-gold-lt);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-round{font-size:13px; color:#cdb4ff; letter-spacing:1px; margin-top:3px; white-space:nowrap}
+.ad-arena-name{font-size:12px; font-style:italic; color:var(--ad-ink-dim); margin-top:1px; white-space:nowrap}
+.ad-fusion-banner{
+  flex:0 1 400px; min-width:0; text-align:center; align-self:flex-start;
+  background:linear-gradient(90deg,transparent,rgba(58,20,90,.88) 16%,rgba(58,20,90,.88) 84%,transparent);
+  padding:7px 34px; border-top:1px solid #c084fc; border-bottom:1px solid #c084fc;
+  opacity:0; transition:opacity .35s;
+}
+.ad-fusion-banner.ad-show{opacity:1}
+.ad-fusion-banner b{
+  display:block; font-size:19px; letter-spacing:3px; color:#e9d5ff;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-fusion-banner span{
+  display:block; font-size:12.5px; color:var(--ad-gold-lt); font-style:italic; margin-top:1px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-opp{flex:0 1 300px; min-width:0; text-align:right}
+.ad-opp-name{font-size:18px; color:var(--ad-gold-lt); font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ad-opp-line{font-style:italic; font-size:13px; color:#f3ddba; margin:2px 0 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ad-opp-stats{font-size:13.5px; color:var(--ad-ink-dim); white-space:nowrap}
+.ad-opp-stats b{color:var(--ad-gold-lt); font-size:17px}
+
+/* lane crystal HP chips (player in hero panel, opponent in opp panel) */
+.ad-crystals{display:flex; gap:6px; margin-top:7px}
+.ad-opp .ad-crystals{justify-content:flex-end}
+.ad-crystal-chip{
+  flex:1 1 0; min-width:0; text-align:center; padding:3px 2px; border-radius:8px;
+  font-size:12px; font-weight:bold; letter-spacing:.5px; white-space:nowrap;
+  background:rgba(0,0,0,.45); border:1px solid currentColor;
+}
+.ad-crystal-chip small{display:block; font-size:9px; letter-spacing:1.5px; opacity:.85; font-weight:normal}
+.ad-crystal-chip.ad-api{color:#ff9a5c}.ad-crystal-chip.ad-es{color:#7fe3ff}.ad-crystal-chip.ad-badai{color:#cfa6ff}
+.ad-crystal-chip.ad-dead{opacity:.38; filter:grayscale(.8); text-decoration:line-through}
+
+/* ---------- log (above hero panel, never over the hand) ---------- */
+.ad-log{
+  position:absolute; left:14px;
+  bottom:calc(var(--ad-card-w)*1.4 + 50px);
+  width:252px; max-width:34vw; padding:8px 12px;
+  font-size:13px; line-height:1.42;
+}
+.ad-log ul{margin:0; padding:0; list-style:none}
+.ad-log li{opacity:.92}
+.ad-log li+li{opacity:.62}
+.ad-log li+li+li{opacity:.42}
+.ad-log:empty,.ad-log.ad-empty{display:none}
+
+/* ---------- bottom row ---------- */
+.ad-bottom{
+  position:absolute; left:14px; right:14px; bottom:12px;
+  display:flex; align-items:flex-end; gap:14px;
+}
+.ad-hero{flex:0 0 var(--ad-hero-w); min-width:0}
+.ad-hero-main{display:flex; align-items:baseline; gap:10px; white-space:nowrap}
+.ad-hero-life{font-size:24px; font-weight:bold; color:var(--ad-gold-lt)}
+.ad-hero-energy{font-size:15px; color:#ffe9a3}
+.ad-hero-sub{font-size:12.5px; color:var(--ad-ink-dim); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ad-energy-pips{display:flex; gap:3px; margin-top:6px}
+.ad-pip{width:14px; height:7px; border-radius:3px; background:rgba(255,233,163,.18); border:1px solid rgba(255,217,138,.45)}
+.ad-pip.ad-on{background:linear-gradient(#ffe9a3,#e09a2e)}
+.ad-hero-power{
+  pointer-events:auto; cursor:pointer; width:100%; margin-top:8px;
+  font-family:inherit; font-size:12.5px; font-weight:bold; letter-spacing:.4px;
+  color:#e9d5ff; background:linear-gradient(160deg,rgba(88,40,140,.9),rgba(44,18,74,.9));
+  border:1px solid #c084fc; border-radius:9px; padding:6px 8px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-hero-power:hover:not(:disabled){filter:brightness(1.18)}
+.ad-hero-power:disabled{opacity:.42; cursor:default}
+
+/* ---------- hand: flat 2D cards facing the screen ---------- */
+.ad-hand{
+  flex:1 1 auto; min-width:0;
+  display:flex; justify-content:center; align-items:flex-end; gap:10px;
+  padding-top:22px; /* headroom so selected/playable lift never clips */
+}
+.ad-card{
+  pointer-events:auto; cursor:pointer; position:relative;
+  flex:0 1 var(--ad-card-w); width:var(--ad-card-w); min-width:0;
+  aspect-ratio:5/7; padding:0; margin:0; text-align:left;
+  font-family:inherit; color:var(--ad-ink);
+  background:linear-gradient(165deg,#2c1c42,#160c24);
+  border:3px solid #8a7a68; border-radius:9px;
+  box-shadow:0 10px 26px rgba(0,0,0,.65);
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+  overflow:hidden;
+}
+.ad-card:hover{transform:translateY(-10px)}
+.ad-card.ad-playable{box-shadow:0 0 0 2px rgba(255,217,138,.85),0 12px 30px rgba(0,0,0,.7),0 0 22px rgba(255,180,60,.45)}
+.ad-card.ad-selected{transform:translateY(-18px); box-shadow:0 0 0 3px var(--ad-gold-lt),0 18px 38px rgba(0,0,0,.75),0 0 30px rgba(255,190,70,.65)}
+.ad-card.ad-unplayable{filter:saturate(.45) brightness(.68)}
+.ad-card:disabled{cursor:default}
+.ad-card:focus-visible{outline:3px solid #fff; outline-offset:2px}
+/* rarity: frame colour + corner shape */
+.ad-card.ad-rarity-common{border-color:#9a8a76; border-radius:8px}
+.ad-card.ad-rarity-rare{border-color:#7fb8d8; border-radius:14px 4px 14px 4px}
+.ad-card.ad-rarity-epic{border-color:#b478e8; border-radius:16px 5px 16px 5px; box-shadow:0 10px 26px rgba(0,0,0,.65),inset 0 0 0 2px rgba(180,120,232,.55)}
+.ad-card.ad-rarity-legendary{
+  border-color:#e8b83f; border-radius:18px 6px 18px 6px;
+  box-shadow:0 10px 28px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,217,138,.7),0 0 18px rgba(232,184,63,.35);
+}
+.ad-card.ad-rarity-legendary.ad-playable{box-shadow:0 0 0 2px rgba(255,217,138,.9),0 12px 30px rgba(0,0,0,.7),0 0 28px rgba(255,190,70,.6)}
+.ad-card.ad-rarity-legendary.ad-selected{box-shadow:0 0 0 3px var(--ad-gold-lt),0 18px 38px rgba(0,0,0,.75),0 0 36px rgba(255,190,70,.8)}
+/* faction tint strip */
+.ad-card::before{content:''; position:absolute; inset:0 0 auto 0; height:5px; z-index:3}
+.ad-card.ad-faction-olympus::before{background:linear-gradient(90deg,transparent,#f2b33d,transparent)}
+.ad-card.ad-faction-sea::before{background:linear-gradient(90deg,transparent,#3fa7d6,transparent)}
+.ad-card.ad-faction-underworld::before{background:linear-gradient(90deg,transparent,#9b6dd6,transparent)}
+.ad-card.ad-faction-fusion::before{background:linear-gradient(90deg,#f2b33d,#c084fc,#3fa7d6)}
+
+.ad-card-head{
+  position:absolute; top:0; left:0; right:0; z-index:2;
+  padding:7px 30px 12px 8px;
+  background:linear-gradient(rgba(10,5,18,.88),rgba(10,5,18,0));
+}
+.ad-card-name{
+  display:block; font-size:clamp(10px,1.05vw,13.5px); font-weight:bold; line-height:1.12;
+  color:#fff3d9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-card-sub{
+  display:block; font-size:clamp(7px,.66vw,9px); font-style:italic; line-height:1.25; color:var(--ad-ink-dim);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;
+}
+.ad-card-art{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center 22%; display:block;
+}
+.ad-card-effect{
+  position:absolute; left:0; right:0; bottom:0; z-index:2;
+  padding:16px 8px 33px;
+  background:linear-gradient(rgba(10,5,18,0),rgba(10,5,18,.92) 42%);
+  font-size:clamp(8px,.8vw,10.5px); line-height:1.3; color:#f3e2c2;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+/* cost gem: shape encodes rarity too (circle/diamond/hexagon/star-gem) */
+.ad-card-cost{
+  position:absolute; top:6px; right:6px; z-index:4;
+  width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:bold; color:#fff;
+  background:radial-gradient(circle at 35% 30%,#7fd4ff,#1a5a9a 70%);
+  border:2px solid #cfeaff; border-radius:50%;
+  text-shadow:0 1px 3px #000; box-shadow:0 3px 10px rgba(0,0,0,.6);
+}
+.ad-rarity-rare .ad-card-cost{border-radius:5px; transform:rotate(45deg)}
+.ad-rarity-rare .ad-card-cost span{transform:rotate(-45deg)}
+.ad-rarity-epic .ad-card-cost{border-radius:0; clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%); border:none}
+.ad-rarity-legendary .ad-card-cost{
+  border-radius:0; border:none;
+  clip-path:polygon(50% 0,64% 32%,98% 35%,72% 57%,82% 91%,50% 72%,18% 91%,28% 57%,2% 35%,36% 32%);
+  background:radial-gradient(circle at 50% 42%,#ffe9a3,#d98a1e 72%); color:#3a1e02;
+}
+.ad-card-atk,.ad-card-hp{
+  position:absolute; bottom:5px; z-index:4;
+  min-width:27px; height:27px; padding:0 4px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:bold; color:#fff; text-shadow:0 1px 3px #000;
+  box-shadow:0 3px 10px rgba(0,0,0,.6);
+}
+.ad-card-atk{left:6px; background:radial-gradient(circle at 35% 30%,#ffb45e,#b83a12 72%); border:2px solid #ffd9a3; border-radius:50% 50% 50% 6px}
+.ad-card-hp{right:6px; background:radial-gradient(circle at 35% 30%,#8affb0,#1a7a3a 72%); border:2px solid #c8ffd9; border-radius:50% 50% 6px 50%}
+.ad-card-atk small,.ad-card-hp small{font-size:7.5px; letter-spacing:.5px; margin-left:2px; opacity:.9}
+.ad-card.ad-spell .ad-card-atk,.ad-card.ad-spell .ad-card-hp{display:none}
+
+/* ---------- actions ---------- */
+.ad-actions{flex:0 0 var(--ad-act-w); min-width:0; display:flex; flex-direction:column; gap:9px; align-items:stretch}
+.ad-fusion-btn,.ad-end-btn{
+  pointer-events:auto; cursor:pointer; font-family:inherit; font-weight:bold;
+  letter-spacing:1px; border-radius:14px; width:100%; min-width:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ad-fusion-btn{
+  font-size:14px; color:#e9d5ff; padding:9px 10px;
+  background:linear-gradient(160deg,rgba(88,40,140,.92),rgba(44,18,74,.92));
+  border:2px solid #c084fc; box-shadow:0 6px 20px rgba(0,0,0,.55);
+}
+.ad-fusion-btn small{display:block; font-size:10.5px; font-weight:normal; font-style:italic; color:var(--ad-gold-lt); letter-spacing:0; margin-top:1px}
+.ad-fusion-btn:hover:not(:disabled){filter:brightness(1.2)}
+.ad-fusion-btn:disabled{opacity:.4; cursor:default}
+.ad-fusion-btn.ad-ready{box-shadow:0 0 0 2px rgba(192,132,252,.8),0 0 24px rgba(160,80,255,.55)}
+.ad-end-btn{
+  font-size:17px; color:#2a1602; padding:14px 10px;
+  background:linear-gradient(#ffe3a1,#e09a2e);
+  border:2px solid #8a5a12; box-shadow:0 6px 22px rgba(0,0,0,.6);
+}
+.ad-end-btn:hover:not(:disabled){filter:brightness(1.12)}
+.ad-end-btn:disabled{opacity:.45; cursor:default; filter:saturate(.5)}
+
+/* ---------- narrow widths ---------- */
+@media (max-width:1024px){
+  .ad-hud{--ad-hero-w:168px; --ad-act-w:140px; --ad-fixed:404px}
+  .ad-title h1{font-size:20px}
+  .ad-fusion-banner{padding:6px 18px}
+  .ad-fusion-banner b{font-size:15px; letter-spacing:2px}
+  .ad-log{width:210px; font-size:12px}
+  .ad-end-btn{font-size:15px; padding:12px 8px}
+}
+@media (max-width:860px){
+  .ad-hud{--ad-hero-w:136px; --ad-act-w:118px; --ad-fixed:340px}
+  .ad-top{top:8px; left:8px; right:8px; gap:8px}
+  .ad-bottom{left:8px; right:8px; bottom:8px; gap:8px}
+  .ad-panel{padding:7px 10px; border-radius:11px}
+  .ad-title h1{font-size:16px; letter-spacing:2px}
+  .ad-round{font-size:11px}
+  .ad-arena-name{display:none}
+  .ad-opp-name{font-size:14px}
+  .ad-opp-line{display:none}
+  .ad-opp-stats{font-size:11.5px}
+  .ad-opp-stats b{font-size:14px}
+  .ad-fusion-banner span{display:none}
+  .ad-fusion-banner b{font-size:12.5px}
+  .ad-crystal-chip{font-size:10.5px; padding:2px 1px}
+  .ad-crystal-chip small{font-size:7.5px}
+  .ad-hero-life{font-size:18px}
+  .ad-hero-energy{font-size:12.5px}
+  .ad-hero-sub{font-size:11px}
+  .ad-pip{width:10px}
+  .ad-hero-power{font-size:11px; padding:5px 6px}
+  .ad-log{left:8px; width:180px; font-size:11.5px; bottom:calc(var(--ad-card-w)*1.4 + 34px)}
+  .ad-hand{gap:7px; padding-top:18px}
+  .ad-card-cost{width:22px; height:22px; font-size:13px}
+  .ad-card-atk,.ad-card-hp{min-width:23px; height:23px; font-size:13px}
+  .ad-fusion-btn{font-size:12px; padding:7px 6px}
+  .ad-end-btn{font-size:11px; letter-spacing:0; padding:11px 2px}
+  .ad-crystal-chip small{letter-spacing:.5px}
+}
+@media (max-width:680px){
+  /* hand goes full-width; hero/actions become chips above it, log compacts */
+  .ad-hud{--ad-card-w:clamp(52px,calc((100vw - 64px)/5),110px)}
+  .ad-bottom{flex-wrap:wrap}
+  .ad-hero{order:1; flex:1 1 150px}
+  .ad-actions{order:2; flex:1 1 150px; flex-direction:row}
+  .ad-fusion-btn,.ad-end-btn{flex:1 1 0}
+  .ad-hand{order:3; flex:1 1 100%}
+  .ad-log{display:none}
+  .ad-fusion-banner{display:none}
+  .ad-title{flex-basis:170px}
+  .ad-opp{flex-basis:170px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ad-card,.ad-fusion-banner{transition:none}
+}

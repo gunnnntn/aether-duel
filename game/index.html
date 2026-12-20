@@ -1,46 +1,116 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AETHER DUEL — Duel Tiga Jalur Kristal</title>
-<style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#1a0e24;font-family:Georgia,'Times New Roman',serif;color:#ffe9c4}
-#c{position:fixed;inset:0}
-.hud{position:fixed;z-index:5;text-shadow:0 2px 8px #000}
-.panel{background:linear-gradient(160deg,rgba(38,20,52,.88),rgba(18,9,28,.88));border:1px solid #c9973f;border-radius:14px;padding:10px 16px;box-shadow:0 8px 30px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,217,138,.15)}
-#top{top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-#title{font-size:27px;letter-spacing:3px;color:#ffd98a;font-weight:bold}
-#sub{font-size:13px;color:#e8c9a0;font-style:italic;margin-top:2px}
-#round{font-size:14px;color:#cdb4ff;margin-top:5px;letter-spacing:1px}
-#opp{text-align:right;max-width:330px}
-#oppName{font-size:19px;color:#ffd98a;font-weight:bold}
-#oppLine{font-style:italic;font-size:14px;color:#f3ddba;margin:3px 0}
-.big{font-size:22px;color:#ffd98a;font-weight:bold}.small{font-size:13px;color:#e8c9a0}
-#fusion{top:16px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;
- background:linear-gradient(90deg,transparent,rgba(58,20,90,.85) 18%,rgba(58,20,90,.85) 82%,transparent);
- padding:8px 44px;border-top:1px solid #c084fc;border-bottom:1px solid #c084fc}
-#fusion b{font-size:21px;letter-spacing:3px;color:#e9d5ff}
-#fusion span{display:block;font-size:13px;color:#ffd98a;font-style:italic;margin-top:1px}
-#bottom{bottom:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#log{position:fixed;left:16px;bottom:108px;max-width:300px;font-size:14px;line-height:1.45;z-index:5}
-button{pointer-events:auto;cursor:pointer;font-family:inherit;font-size:18px;font-weight:bold;letter-spacing:1px;color:#2a1602;
- background:linear-gradient(#ffe3a1,#e09a2e);border:2px solid #8a5a12;border-radius:14px;padding:15px 28px;box-shadow:0 6px 22px rgba(0,0,0,.6)}
-button:hover{filter:brightness(1.12)}
-.vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 56%,rgba(5,2,12,.5) 100%)}
-</style></head><body>
-<canvas id="c"></canvas><div class="vig"></div>
-<div class="hud" id="top">
- <div class="panel"><div id="title">AETHER DUEL</div>
- <div id="sub">Duel tiga jalur kristal — hancurkan 2 dari 3 kristal lawan</div>
- <div id="round">RONDE 6 &nbsp;•&nbsp; GILIRANMU</div></div>
- <div class="panel" id="opp"><div id="oppName">Kael, Penyihir Void</div>
- <div id="oppLine">"Naga aether? Hmph. Tunjukkan padaku."</div>
- <span class="big">&#10084; 17</span> <span class="small">• 4 kartu di tangan • Dek 14</span></div>
-</div>
-<div class="hud" id="fusion"><b>FUSION LEGENDARIS</b><span>Ksatria Naga + Pemanah Api &rarr; Naga Aether</span></div>
-<div class="panel hud" id="log">Naga Aether muncul di jalur Es. Serangan akhir giliran menembus kristal lawan.</div>
-<div class="hud" id="bottom">
- <div class="panel"><span class="big">&#10084; 20</span><br>
- <span class="small">&#9889; Energi 5/6 &nbsp;•&nbsp; Dek 13 &nbsp;•&nbsp; Olympus</span></div>
- <button id="endBtn">SELESAI GILIRAN &#9656;</button>
-</div>
+<link rel="stylesheet" href="style.css">
+</head><body>
+
+<section id="scr-menu" class="screen menu-bg">
+  <div class="menu-card">
+    <h1 class="logo">AETHER DUEL</h1>
+    <p class="tagline">Duel tiga jalur kristal — Api · Es · Badai.<br>
+    Hancurkan <b>2 dari 3 kristal</b> lawan, atau habiskan nyawanya.
+    Setiap kartu yang dimainkan <b>muncul hidup sebagai wujud 3D</b> di arena.</p>
+    <div class="menu-btns">
+      <button id="btn-resume" class="btn gold hidden">▶ Lanjutkan Duel</button>
+      <button id="btn-play" class="btn gold big">⚔ Tangga Lawan</button>
+      <button id="btn-collection" class="btn">🃏 Koleksi &amp; Galeri 3D</button>
+      <button id="btn-tutorial" class="btn">🎓 Tutorial (1 menit)</button>
+      <button id="btn-mute" class="btn small">🔊 Suara: Nyala</button>
+    </div>
+    <p id="menu-progress" class="progress-line"></p>
+    <p class="tiny">Offline penuh · progres tersimpan di browser ini · tanpa gacha — kartu didapat dari menang.</p>
+  </div>
+</section>
+
+<section id="scr-ladder" class="screen hidden menu-bg">
+  <div class="panel wide scroll">
+    <h2>Tangga Lawan</h2>
+    <div id="ladder-list"></div>
+    <h3>Arena</h3>
+    <div id="arena-list"></div>
+    <div class="row-btns">
+      <button id="btn-ladder-back" class="btn">← Menu</button>
+      <button id="btn-to-draft" class="btn gold big">Pilih Kubu &amp; Draft →</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-draft" class="screen hidden menu-bg">
+  <div class="panel wide scroll">
+    <h2 id="draft-title">Pilih Kubumu</h2>
+    <p id="draft-sub" class="sub"></p>
+    <div id="draft-area"></div>
+    <div id="draft-deck" class="draft-deck"></div>
+    <div class="row-btns">
+      <button id="btn-draft-back" class="btn">← Lawan</button>
+      <button id="btn-draft-auto" class="btn hidden">Deck Cepat (acak)</button>
+      <button id="btn-start-duel" class="btn gold big hidden">⚔ Mulai Duel</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-collection" class="screen hidden menu-bg">
+  <div class="panel wide scroll">
+    <h2>Koleksi Kartu</h2>
+    <p class="sub" id="collection-sub"></p>
+    <div class="row-btns">
+      <button id="btn-collection-back" class="btn">← Menu</button>
+      <a class="btn" href="gallery-models.html" target="_blank" rel="noopener">🧊 Galeri 3D Semua 43 Model</a>
+    </div>
+    <div id="collection-grid"></div>
+  </div>
+</section>
+
+<section id="scr-battle" class="screen hidden">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="banner" class="hidden"><div id="banner-title"></div><div id="banner-sub"></div></div>
+  <div id="topbar">
+    <div class="hud-chip" id="opp-chip"></div>
+    <div class="hud-chip center" id="round-chip"></div>
+    <div class="hud-chip right">
+      <button id="btn-mute2" class="icon-btn" title="Suara">🔊</button>
+      <button id="btn-surrender" class="icon-btn wide" title="Menyerah">🏳 Menyerah</button>
+    </div>
+  </div>
+  <div id="log"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="bottombar">
+    <div class="hud-chip" id="player-chip"></div>
+    <div id="hand"></div>
+    <div id="controls">
+      <button id="btn-hero" class="btn hero"></button>
+      <button id="btn-fuse" class="btn fuse hidden"></button>
+      <button id="btn-end" class="btn gold big">SELESAI GILIRAN ▸</button>
+      <div id="timer-wrap"><div id="timer-bar"></div><span id="timer-text"></span></div>
+    </div>
+  </div>
+  <div id="tutorial" class="hidden">
+    <div id="tutorial-card">
+      <h3 id="tutorial-title"></h3><p id="tutorial-text"></p>
+      <div class="row-btns"><button id="btn-tutorial-skip" class="btn small">Lewati</button>
+      <button id="btn-tutorial-next" class="btn gold">Lanjut ▸</button></div>
+    </div>
+  </div>
+  <div id="gameover" class="hidden">
+    <div class="menu-card">
+      <h1 id="gameover-title"></h1><p id="gameover-text" class="tagline"></p>
+      <div id="gameover-rewards"></div>
+      <div class="menu-btns">
+        <button id="btn-rematch" class="btn gold big">↻ Duel Lagi (lawan sama)</button>
+        <button id="btn-gameover-menu" class="btn">Menu Utama</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <script src="vendor/three.min.js"></script>
+<script src="src/data.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/arenas.js"></script>
+<script src="src/models.js"></script>
+<script src="src/audio.js"></script>
 <script src="src/main.js"></script>
 </body></html>
