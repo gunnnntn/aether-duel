@@ -126,7 +126,7 @@ Other modules present from parallel work (`src/models.js`, `src/hud.js`,
   AAA meshes; identity is carried by silhouette, colours and signature items.
 - Gallery models (models3d.js): 43/43, avg 19,825 tris, max Hydra Api 69,668;
   12 heaviest = 411,243 tris / 499 meshes. Battle now loads the parallel team's
-  models.js: full board (12 heaviest) measured 397,503 tris / 2,123 draw calls
+  models.js: full board (12 heaviest) measured 397,162 tris / 2,107 draw calls
   and ~1 fps under SwiftShader — draw calls are the perf risk on real phones;
   real-device FPS is unverified (only SwiftShader available here).
 - Draft pool is the full faction catalogue; collection is the earned album

@@ -149,6 +149,7 @@ h3{color:#e9c98a;margin:14px 0 8px}
 #gameover-rewards{display:flex;gap:12px;justify-content:center;margin:8px 0 16px;flex-wrap:wrap}
 #gameover-rewards .rw{text-align:center;font-size:13px;color:#cdb4ff}
 #gameover-rewards img{width:92px;border-radius:8px;border:2px solid #ffd98a;display:block;margin-bottom:4px}
+@media (max-width:1150px){ .hand-card img{width:84px} }
 @media (max-width:760px){
   .logo{font-size:36px}.tagline{font-size:14px}
   #log{display:none}
