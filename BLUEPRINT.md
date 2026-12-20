@@ -29,4 +29,4 @@ Simulasi AI vs AI (greedy, 1.500 pertandingan/pasangan, total 4.500) sebelum tun
 Durasi: kristal 30 + deck 24 + energi naik perlahan menargetkan 10–16 ronde ≈ 7–15 menit; bos HP lebih tinggi = lebih lama. Verifikasi durasi ronde di playtest full build.
 
 ## Visual
-Standar grafik Lantern: ACES, bayangan lembut, tekstur prosedural semua permukaan, palet desaturasi senja. Meja batu/kayu, alas rune, kartu 3D terangkat berbayang ilustrasi prosedural, lawan penyihir manusia halus bereaksi, HUD bersih. Mockup: `entry-cards/card-baru-mockup.jpg` (momen fusion naga keluar dari kartu).
+Standar grafik Lantern: ACES, bayangan lembut, tekstur prosedural semua permukaan, palet desaturasi senja. Meja batu/kayu, alas rune, kartu 3D terangkat berbayang ilustrasi prosedural, lawan penyihir manusia halus bereaksi, HUD bersih. Mockup v2: `entry-cards/card-baru-mockup-v2.jpg` + `screenshots/mockup-v2.jpg` (arena batu melayang senja, 3 jalur kristal berlabel, penyihir manusia, fusion Naga Aether 3D keluar dari kartu; v1 ditolak QC: atap melayang/wajah emoji/naga bola). Full build tetap tunggu komentar Gun.
