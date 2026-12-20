@@ -9,6 +9,11 @@ touched. Exports: `FACTIONS`, `VOICES`, `CARDS`, `byId`, `FUSIONS`,
 (returns `[]`, verified in Node; all 8 models also built headless against
 `game/vendor/three.min.js`, idle anims stepped, 0 box geometries).
 
+**Slugs:** `maori-taniwha`, `maori-mere-pounamu`, `maori-tangaroa` and
+`maori-maui` carry the `maori-` prefix because the bare slugs belong to
+the earlier Polynesian set (`myth-celtic-meso-slavic-poly.js`); display
+names, art/model specs and recipes use the prefixed slugs throughout.
+
 ## Respect first — living culture, not a dead pantheon
 
 Māori traditions are living, held by iwi/hapū, and vary between them;

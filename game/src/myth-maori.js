@@ -14,6 +14,9 @@
 //   buildModel(slug, THREE) -> living procedural 3D model matching ART_SPECS,
 //              same contract as models.js: THREE.Group base at y=0, faces +Z,
 //              userData.idle(t), userData.parts, userData.meta.
+// Slugs: maori-taniwha / maori-mere-pounamu / maori-tangaroa / maori-maui
+// are prefixed because the bare slugs belong to the earlier Polynesian
+// set (myth-celtic-meso-slavic-poly.js); display names unchanged.
 // Balance: value = atk + hp*0.8 + effectValue; budget = cost*2.1 + 0.6;
 // every ratio 0.90-1.10 (validate() recomputes; table in docs/myth-maori.md).
 // Roster: 8 = Common 2, Rare 2, Epic 2, Legendary 2; 6 Units + 1 Spell +
@@ -45,8 +48,8 @@ var FACTIONS = {
 // Tāwhirimātea) if voice lines are ever recorded, ideally by Māori speakers.
 var VOICES = {
   'tane-mahuta':   { f: 98,  t: 'triangle', timbre: 'warm, grounded baritone; soft forest birdsong undertone' },
-  'maui':          { f: 147, t: 'triangle', timbre: 'bright, quick, playful young tenor; sea-spray sparkle' },
-  'tangaroa':      { f: 82,  t: 'sine',     timbre: 'deep slow swell, like tide over stone' },
+  'maori-maui':     { f: 147, t: 'triangle', timbre: 'bright, quick, playful young tenor; sea-spray sparkle' },
+  'maori-tangaroa': { f: 82,  t: 'sine',     timbre: 'deep slow swell, like tide over stone' },
   'tawhirimatea':  { f: 110, t: 'sawtooth', timbre: 'grieving storm tenor, wind through flax' },
   'patupaiarehe':  { f: 196, t: 'sine',     timbre: 'distant breathy flute-like tone, half in mist' },
   Maori:           { f: 131, t: 'triangle', timbre: 'warm, clear, unhurried' }
@@ -61,17 +64,17 @@ var RAW = [
   ['patupaiarehe','Patupaiarehe','Seruling Kabut Pegunungan','Maori','Common','Unit',2,2,2,1.4,
     'Seruling kabut: musuh segaris -1 ATK','sirenAura',['buff'],'patupaiarehe-putorino',0.38,
     'Di puncak berkabut, serulingnya terdengar sebelum wujudnya terlihat.'],
-  ['taniwha','Taniwha','Kaitiaki Perairan','Maori','Common','Unit',2,1,4,1.0,
-    'Kaitiaki: tarik musuh ke jalurnya','pull',['pull'],'taniwha-guardian',0.46,
+  ['maori-taniwha','Taniwha','Kaitiaki Perairan','Maori','Common','Unit',2,1,4,1.0,
+    'Kaitiaki: tarik musuh ke jalurnya','pull',['pull'],'maori-taniwha-guardian',0.46,
     'Setiap tikungan sungai punya penjaganya. Hormati, maka ia menjaga.'],
   ['te-ika-a-maui','Te Ika-a-Māui','Ikan yang Menjadi Daratan','Maori','Rare','Spell',4,0,0,8.4,
     '2 damage + dorong mundur','spellWave',['pull'],'spell-land-fish',0.48,
     'Kail terangkat, dan laut menyerahkan sepotong daratan.'],
-  ['mere-pounamu','Mere Pounamu','Simbol Wewenang','Maori','Rare','Artefact',4,0,0,8.2,
-    'Unit Māori +1 ATK','artMere',['buff'],'artefact-mere',0.46,
+  ['maori-mere-pounamu','Mere Pounamu','Simbol Wewenang','Maori','Rare','Artefact',4,0,0,8.2,
+    'Unit Māori +1 ATK','artMere',['buff'],'maori-artefact-mere',0.46,
     'Batu hijau yang diwariskan bukan sekadar senjata; ia membawa nama.'],
-  ['tangaroa','Tangaroa','Atua Laut dan Ikan','Maori','Epic','Unit',6,4,8,2.2,
-    'Pasang naik: unit segaris +1 HP, sembuhkan kristal 2','tangaroaTide',['buff','heal'],'tangaroa-tide',0.38,
+  ['maori-tangaroa','Tangaroa','Atua Laut dan Ikan','Maori','Epic','Unit',6,4,8,2.2,
+    'Pasang naik: unit segaris +1 HP, sembuhkan kristal 2','tangaroaTide',['buff','heal'],'maori-tangaroa-tide',0.38,
     'Pasang pertama selalu dikembalikan padanya. Sisanya adalah karunia.'],
   ['tawhirimatea','Tāwhirimātea','Atua Angin dan Badai','Maori','Epic','Unit',6,5,6,2.4,
     'Badai duka: 2 damage ke satu jalur','tawhiriStorm',['poison'],'tawhirimatea-storm',0.36,
@@ -79,8 +82,8 @@ var RAW = [
   ['tane-mahuta','Tāne-mahuta','Atua Hutan dan Burung','Maori','Legendary','Unit',8,5,8,4.6,
     'Te Ao Mārama: unit segaris +1 ATK/+1 HP, tarik 1 kartu','taneForest',['buff','draw'],'tane-forest',0.34,
     'Ia mendorong langit menjauh agar cahaya bisa masuk, lalu menanami bumi dengan hutan.'],
-  ['maui','Māui','Pahlawan Cerdik','Maori','Legendary','Unit',8,6,7,4.4,
-    'Kail tulang rahang: tarik musuh terkuat ke jalurnya, 2 damage','mauiHook',['pull'],'maui-hook',0.38,
+  ['maori-maui','Māui','Pahlawan Cerdik','Maori','Legendary','Unit',8,6,7,4.4,
+    'Kail tulang rahang: tarik musuh terkuat ke jalurnya, 2 damage','mauiHook',['pull'],'maori-maui-hook',0.38,
     'Kakak-kakaknya tidak mengajaknya memancing. Ia pulang membawa daratan.']
 ];
 
@@ -98,7 +101,7 @@ var byId = {}; CARDS.forEach(function (c) { byId[c.id] = c; });
 // Cross-mythology fusion recipes into the existing fusion pool (no new
 // fusion cards, so no extra art/rarity slots).
 var FUSIONS = [
-  { id: 'leviathan-es', recipe: ['taniwha', 'hippocampus'], minCombinedCost: 5, energyCost: 1,
+  { id: 'leviathan-es', recipe: ['maori-taniwha', 'hippocampus'], minCombinedCost: 5, energyCost: 1,
     note: 'Māori x Sea: river guardian + sea horse' },
   { id: 'griffin-badai', recipe: ['patupaiarehe', 'pegasus'], minCombinedCost: 5, energyCost: 1,
     note: 'Māori x Olympus: mist flute-player + winged horse' }
@@ -176,7 +179,7 @@ var ART_SPECS = {
     palette: 'mist grey-green, dull red flax, pale skin, urukehu red-gold hair',
     background: 'misty maunga ridge + dark ngahere below, twilight',
     mustNot: 'no fairy wings, no pointed ears, no tattoo, no cute chibi proportions' },
-  'taniwha': { subject: 'ONE guardian form (forms vary by iwi): long reptilian river taniwha, tuatara-like spined crest, webbed feet, lashing tail, calm watchful eyes',
+  'maori-taniwha': { subject: 'ONE guardian form (forms vary by iwi): long reptilian river taniwha, tuatara-like spined crest, webbed feet, lashing tail, calm watchful eyes',
     pose: 'coiled in a deep river pool, head raised toward viewer, tail curling round a rock',
     palette: 'deep river green, wet stone grey, pounamu highlights',
     background: 'river bend, ponga ferns, a single green twig offering on the bank',
@@ -186,12 +189,12 @@ var ART_SPECS = {
     palette: 'sea teal, wet earth green-brown, bone-white hook, dawn gold rim',
     background: 'open ocean at first light, spray and foam ring',
     mustNot: 'no map outlines, no baked text, no cartoon fish face' },
-  'mere-pounamu': { subject: 'mere pounamu: short flat spatulate greenstone club, drilled handle hole with flax wrist cord, on woven muka cloth',
+  'maori-mere-pounamu': { subject: 'mere pounamu: short flat spatulate greenstone club, drilled handle hole with flax wrist cord, on woven muka cloth',
     pose: 'diagonal still life, light through translucent green edge',
     palette: 'deep kawakawa green, golden muka, dark stone',
     background: 'plain dark stone, soft single light source',
     mustNot: 'no hei-tiki face carving copy, no runes/text, no metal blade' },
-  'tangaroa': { subject: 'dignified atua standing in rising tide, woven kākahu cloak wet at the hem, fish (ika) circling at his feet, pūtātara shell trumpet lowered in one hand',
+  'maori-tangaroa': { subject: 'dignified atua standing in rising tide, woven kākahu cloak wet at the hem, fish (ika) circling at his feet, pūtātara shell trumpet lowered in one hand',
     pose: 'calm frontal, one palm open over the water, tide swirling round him',
     palette: 'sea teal, foam white, muka gold, deep green cloak band',
     background: 'reef shallows, distant breakers, overcast silver light',
@@ -206,7 +209,7 @@ var ART_SPECS = {
     palette: 'ngahere greens, kauri bark grey-brown, muka gold, dawn shaft',
     background: 'old-growth forest, ponga ferns, god-ray through canopy',
     mustNot: 'no axe, no invented facial tattoo, no copied carving on the tree' },
-  'maui': { subject: 'youthful trickster hero hauling a flax line, large curved jawbone hook (Te Matau-a-Māui) in hand, waka prow behind him',
+  'maori-maui': { subject: 'youthful trickster hero hauling a flax line, large curved jawbone hook (Te Matau-a-Māui) in hand, waka prow behind him',
     pose: 'leaning back against the line, grin of effort, spray rising',
     palette: 'sea teal, bone white, harakeke green-gold, warm brown skin',
     background: 'waka on open sea, land-fish shadow surfacing beyond',
@@ -217,13 +220,13 @@ var ART_SPECS = {
 // form is the same being as the painting. No boxes anywhere in the builder.
 var MODEL_SPECS = {
   'patupaiarehe': { archetype: 'humanoid', skin: 0xe8d8c8, garment: 0x9e4a3a, hair: 0xb86a42, bulk: 0.82, accessories: ['putorino', 'flaxGarment', 'mist'] },
-  'taniwha':      { archetype: 'taniwha', scales: 0x2e5a4a, belly: 0x7aa88e, crest: 0x1e4034, bulk: 1.1, accessories: ['spinedCrest', 'webbedFeet', 'lashingTail'] },
+  'maori-taniwha':      { archetype: 'maori-taniwha', scales: 0x2e5a4a, belly: 0x7aa88e, crest: 0x1e4034, bulk: 1.1, accessories: ['spinedCrest', 'webbedFeet', 'lashingTail'] },
   'te-ika-a-maui':{ archetype: 'spell-land-fish', land: 0x4a6a4e, rock: 0x6a6258, water: 0x2e7a8a, bone: 0xe8e0cc },
-  'mere-pounamu': { archetype: 'artefact-mere', pounamu: 0x1e6a4e, cord: 0xc8a85e, cloth: 0xd8c8a0 },
-  'tangaroa':     { archetype: 'humanoid', skin: 0x8a5a3e, garment: 0x2e5a52, hair: 0x1e1a18, bulk: 1.1, accessories: ['kakahu', 'putatara', 'waveBase', 'fish'] },
+  'maori-mere-pounamu': { archetype: 'maori-artefact-mere', pounamu: 0x1e6a4e, cord: 0xc8a85e, cloth: 0xd8c8a0 },
+  'maori-tangaroa':     { archetype: 'humanoid', skin: 0x8a5a3e, garment: 0x2e5a52, hair: 0x1e1a18, bulk: 1.1, accessories: ['kakahu', 'putatara', 'waveBase', 'fish'] },
   'tawhirimatea': { archetype: 'humanoid', skin: 0x8a5a3e, garment: 0x3e4a56, hair: 0x241e1c, bulk: 1.05, accessories: ['kakahu', 'windSpirals', 'rain'] },
   'tane-mahuta':  { archetype: 'humanoid', skin: 0x7e5238, garment: 0x4a5e3a, hair: 0x1e1a18, bulk: 1.12, accessories: ['kakahu', 'kete3', 'kauri', 'birds'] },
-  'maui':         { archetype: 'humanoid', skin: 0x9a6a44, garment: 0x6a7a42, hair: 0x1e1a18, bulk: 0.95, accessories: ['jawboneHook', 'flaxLine', 'wakaProw'] }
+  'maori-maui':         { archetype: 'humanoid', skin: 0x9a6a44, garment: 0x6a7a42, hair: 0x1e1a18, bulk: 0.95, accessories: ['jawboneHook', 'flaxLine', 'wakaProw'] }
 };
 
 // ---- procedural builders (models.js pattern: ellipsoid bodies, tapered
@@ -355,7 +358,7 @@ function buildModel(id, THREE) {
     });
     ell(head, hairM, 0, 0.09, -0.05, 0.165, 0.14, 0.17); // hair cap
     tube(head, [[0, 0.12, -0.13], [0, -0.22, -0.20], [0.03, -0.55, -0.17]], 0.08, hairM); // long back hair
-    if (id === 'maui') ell(head, hairM, 0, 0.24, -0.03, 0.07, 0.08, 0.07); // topknot
+    if (id === 'maori-maui') ell(head, hairM, 0, 0.24, -0.03, 0.07, 0.08, 0.07); // topknot
     sway(head, 'y', 0.08, 0.9);
 
     if (has('putorino')) { // torpedo flute to lips, both hands raised
@@ -455,7 +458,7 @@ function buildModel(id, THREE) {
     return 1.95;
   }
 
-  function taniwha() {
+  function maoriTaniwha() {
     var body = grp(root, 0, 0, 0); parts.body = body;
     var scales = mat(spec.scales, { rough: 0.75 });
     var belly = mat(spec.belly, { rough: 0.85 });
@@ -547,9 +550,9 @@ function buildModel(id, THREE) {
   var height;
   switch (spec.archetype) {
     case 'humanoid': height = humanoid(); break;
-    case 'taniwha': height = taniwha(); break;
+    case 'maori-taniwha': height = maoriTaniwha(); break;
     case 'spell-land-fish': height = landFish(); break;
-    case 'artefact-mere': height = mere(); break;
+    case 'maori-artefact-mere': height = mere(); break;
     default: height = humanoid(); break;
   }
   var scale = emergenceFor(card).scale;

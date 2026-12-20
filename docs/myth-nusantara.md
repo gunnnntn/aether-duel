@@ -8,6 +8,10 @@ Module: `game/src/myth-nusantara.js` (plain script, same contract as
 `emergenceFor`, `validate()` (returns `[]`, verified in Node; all 10
 models also built + `idle(t)`-stepped against `game/vendor/three.min.js`).
 
+**Slug:** Garuda is `nusantara-garuda` because bare `garuda` belongs to
+the earlier Hindu set (`myth-hindu-china-aztec.js`); display name
+unchanged, all internal references use the prefixed slug.
+
 **Nusantara is not one mythology.** Every card carries a `tradition`
 field naming the specific people/region it belongs to (Dayak, Batak
 Toba, Bugis, Sundanese, Balinese Hindu, Javanese wayang, Javanese &

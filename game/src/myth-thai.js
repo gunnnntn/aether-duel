@@ -3,6 +3,8 @@
 // Schema matches game/src/cards.js. Balance: value = atk + hp*0.8 +
 // effectValue; budget = cost*2.1 + 0.6; every ratio 0.90-1.10
 // (validateExpansion() recomputes; table in docs/myth-thai.md).
+// Slugs: thai-hanuman / thai-garuda are prefixed because the bare slugs
+// belong to the earlier Hindu set (myth-hindu-china-aztec.js).
 // RESEARCH FIRST (Gun): RESEARCH[id] = canonical form researched before
 // art/model; ART_SPECS (2D) and MODEL_SPECS/buildModel (3D) follow it.
 // Respectful limits are binding: Phra Ram/Mae Thorani are venerated,
@@ -34,8 +36,8 @@ var VOICES = {
   Thai:        { f: 165, t: 'sine',     character: 'warm, measured, khon-narrator clarity (no chant imitation)' },
   'phra-ram':  { f: 147, t: 'triangle', character: 'calm princely tenor, precise, unhurried' },
   'mae-thorani':{ f: 220, t: 'sine',    character: 'gentle maternal alto, water-soft, dignified' },
-  hanuman:     { f: 196, t: 'square',   character: 'bright agile tenor, playful but never mocking' },
-  garuda:      { f: 110, t: 'sawtooth', character: 'deep resonant eagle cry edge, regal' },
+  'thai-hanuman':     { f: 196, t: 'square',   character: 'bright agile tenor, playful but never mocking' },
+  'thai-garuda':      { f: 110, t: 'sawtooth', character: 'deep resonant eagle cry edge, regal' },
   'phaya-nak': { f: 73,  t: 'sine',     character: 'river-deep rumble, slow swell' },
   kinnari:     { f: 330, t: 'sine',     character: 'clear songbird soprano, musical' }
 };
@@ -57,11 +59,11 @@ var RAW = [
   ['tri-phet','Tri Phet','Trisula Berlian Hanuman','Thai','Rare','Artefact',4,0,0,8.2,
     'Unit Thai +1 ATK','artTriPhet',['buff'],'artefact-trident',0.45,
     'Hadiah dari langit, dipegang tangan yang setia.'],
-  ['hanuman','Hanuman','Kera Putih Ramakien','Thai','Epic','Unit',6,6,6,2.4,
-    'Angin menghidupkan: bangkit lemah sekali, serangan ganda sekali','hanumanWind',['revive','double'],'hanuman-white',0.36,
+  ['thai-hanuman','Hanuman','Kera Putih Ramakien','Thai','Epic','Unit',6,6,6,2.4,
+    'Angin menghidupkan: bangkit lemah sekali, serangan ganda sekali','hanumanWind',['revive','double'],'thai-hanuman-white',0.36,
     'Putih bulunya, terang akalnya, setia langkahnya.'],
-  ['garuda','Garuda','Raja Burung Himmapan','Thai','Epic','Unit',6,5,6,3.2,
-    'Terbang: lewati unit darat, buru unit terlemah','garudaHunt',['flying','hunt'],'garuda-flight',0.36,
+  ['thai-garuda','Garuda','Raja Burung Himmapan','Thai','Epic','Unit',6,5,6,3.2,
+    'Terbang: lewati unit darat, buru unit terlemah','garudaHunt',['flying','hunt'],'thai-garuda-flight',0.36,
     'Sayapnya membuka langit. Naga pun menunduk di sungai.'],
   ['phra-ram','Phra Ram','Pangeran Ayodhya','Thai','Legendary','Unit',8,6,7,4.6,
     'Panah dharma: 3 damage ke satu jalur','phraRamArrow',['crystal-damage'],'phra-ram-archer',0.34,
@@ -87,10 +89,10 @@ var FUSIONS = [
   { id: 'naga-aether', home: 'Thai', recipe: ['phaya-nak', 'pegasus'],
     minCombinedCost: 7, energyCost: 1,
     note: 'INVENTED fusion Thai x Olympus: river Naga + winged horse' },
-  { id: 'griffin-badai', home: 'Thai', recipe: ['garuda', 'kinnari'],
+  { id: 'griffin-badai', home: 'Thai', recipe: ['thai-garuda', 'kinnari'],
     minCombinedCost: 7, energyCost: 1,
     note: 'INVENTED fusion Thai x Thai sky: Garuda + Kinnari (both Himmapan winged)' },
-  { id: 'ksatria-eclipse', home: 'Thai', recipe: ['hanuman', 'achilles'],
+  { id: 'ksatria-eclipse', home: 'Thai', recipe: ['thai-hanuman', 'achilles'],
     minCombinedCost: 8, energyCost: 1,
     note: 'INVENTED fusion Thai x Olympus: white monkey general + Greek hero' }
 ];
@@ -127,8 +129,8 @@ var RESEARCH = {
  'hujan-bunga-himmapan':{form:'INVENTED spell set in Himmapan forest (no deity depicted)',head:'none (spell)',body:'falling gold/pink celestial flowers over lotus pond and rain trees',limbs:'none',clothing:'none',weapons:'none',symbols:'lotus, Himmapan canopy',colours:'emerald, gold, soft pink',variants:'none claimed',limits:'labelled invented spell; no sacred rite depicted',mustNotChange:'flower rain, lotus pond, no figure'},
  'phaya-nak':{form:'Phaya Nak, great Naga: sacred serpent protector of Thai Buddhist iconography, Mekong guardian, Mucalinda sheltering Buddha (Buddha NOT depicted)',head:'FIVE heads (odd counts 1/3/5/7/9 canonical; 5 = significant commission), flame-crested crowns, open mouths, fangs, forked tongues, heads splayed like peacock tail',body:'long undulating serpent body, emerald scales, gold belly/collar',limbs:'NO wings, NO legs (Thai Naga is a serpent, not a Western/Chinese dragon)',clothing:'none; gold collar of stylised scales',weapons:'none; guardian presence',symbols:'river, temple stair balustrade (abstract), lotus',colours:'emerald green, gold',variants:'Lanna compressed/angular, Isan Khmer proportions, Central Rattanakosin slender flame-tipped — use Central Thai',limits:'protector, never evil dragon; no Buddha figure on coils',mustNotChange:'5 flame-crested heads, serpent body, no wings/legs'},
  'tri-phet':{form:'Tri Phet (diamond trident), one of three divine weapons Phra Isuan (Shiva) gave via Phra Phai (wind) at Hanuman conception in Ramakien; khon Hanuman carries the trident',head:'none (artefact)',body:'golden three-pronged trident, central prong tallest, diamond-bright tips',limbs:'long shaft, small crossguard',clothing:'none',weapons:'itself',symbols:'wind swirl, white fur tuft at base (abstract)',colours:'gold, diamond white-blue',variants:'Hanuman also has mace (khatha) and crystal discus — artefact shows trident only',limits:'artefact still life, no deity hand',mustNotChange:'exactly 3 prongs, gold, diamond tips'},
- hanuman:{form:'Thai Ramakien Hanuman: white monkey (ling phueak) general of Phra Ram, son of Nang Sawaha and Phra Phai the wind; distinct from Indian Ramayana Hanuman (Thai form is clever, playful, amorous in text — card keeps heroic/playful, no romance)',head:'WHITE monkey face, open mouth with teeth, crystal fang in palate (hinted, not grotesque), gold coronet, earrings, diamond hair',body:'white-furred monkey warrior, agile khon dancer posture',limbs:'monkey arms/legs, long tail; TWO arms in normal form (4 faces/8 arms is the display form at birth/battle — not base card)',clothing:'khon-style gold-red patterned lower garment, chest ornament, armlets',weapons:'Tri Phet trident (and mace in lore)',symbols:'wind swirls (revives through wind), clouds',colours:'white fur, gold, red accents',variants:'shapeshifter/invisible in lore; base = white warrior form',limits:'heroic, never comic-grotesque caricature; no sacred amulet copy',mustNotChange:'white fur/face, gold coronet, open mouth, tail, trident'},
- garuda:{form:'Garuda / Phra Khrut: king of birds, Vishnu (Phra Narai) mount, Naga enemy, Himmapan being in Traiphum',head:'eagle head, hooked beak, fierce eye, feather crest (NO royal chada crown)',body:'muscular human male torso, feathered shoulders',limbs:'human arms, great spread wings, bird legs with talons, tail feathers',clothing:'simple draped lower cloth, plain gold armlets',weapons:'talons, strength',symbols:'sky, sun, river below with Naga silhouette far beneath',colours:'golden-red plumage, bronze skin',variants:'temple Garuda vs STATE emblem: Phra Khrut Pha (1911, Rama VI) frontal heraldic Garuda is Thailand national/royal emblem, use regulated (Royal Warrant, 1991 Act)',limits:'BINDING: 3/4 flight pose, never frontal heraldic emblem pose, no crown, no royal seal/warrant implication, no text',mustNotChange:'eagle head/beak, human torso, wings, talon legs, in flight'},
+ 'thai-hanuman':{form:'Thai Ramakien Hanuman: white monkey (ling phueak) general of Phra Ram, son of Nang Sawaha and Phra Phai the wind; distinct from Indian Ramayana Hanuman (Thai form is clever, playful, amorous in text — card keeps heroic/playful, no romance)',head:'WHITE monkey face, open mouth with teeth, crystal fang in palate (hinted, not grotesque), gold coronet, earrings, diamond hair',body:'white-furred monkey warrior, agile khon dancer posture',limbs:'monkey arms/legs, long tail; TWO arms in normal form (4 faces/8 arms is the display form at birth/battle — not base card)',clothing:'khon-style gold-red patterned lower garment, chest ornament, armlets',weapons:'Tri Phet trident (and mace in lore)',symbols:'wind swirls (revives through wind), clouds',colours:'white fur, gold, red accents',variants:'shapeshifter/invisible in lore; base = white warrior form',limits:'heroic, never comic-grotesque caricature; no sacred amulet copy',mustNotChange:'white fur/face, gold coronet, open mouth, tail, trident'},
+ 'thai-garuda':{form:'Garuda / Phra Khrut: king of birds, Vishnu (Phra Narai) mount, Naga enemy, Himmapan being in Traiphum',head:'eagle head, hooked beak, fierce eye, feather crest (NO royal chada crown)',body:'muscular human male torso, feathered shoulders',limbs:'human arms, great spread wings, bird legs with talons, tail feathers',clothing:'simple draped lower cloth, plain gold armlets',weapons:'talons, strength',symbols:'sky, sun, river below with Naga silhouette far beneath',colours:'golden-red plumage, bronze skin',variants:'temple Garuda vs STATE emblem: Phra Khrut Pha (1911, Rama VI) frontal heraldic Garuda is Thailand national/royal emblem, use regulated (Royal Warrant, 1991 Act)',limits:'BINDING: 3/4 flight pose, never frontal heraldic emblem pose, no crown, no royal seal/warrant implication, no text',mustNotChange:'eagle head/beak, human torso, wings, talon legs, in flight'},
  'phra-ram':{form:'Phra Ram, hero of Ramakien (Thai national epic, Rama I recension), avatar of Vishnu/Phra Narai, prince of Ayodhya, husband of Nang Sida, foe of Thotsakan',head:'GREEN complexion face (Thai depiction; khon mask green + gold chada, or unmasked with chada), tall pointed gold chada crown',body:'celestial prince, dignified khon posture',limbs:'TWO arms drawing bow in prince form (four arms = divine Phra Narai form in some Thai depictions — variant noted, not used)',clothing:'elaborate gold-patterned royal garments, ornamental jewellery, sash',weapons:'bow and arrow (magical arrow from Shiva in lore)',symbols:'Ayodhya palace silhouette far behind, gold light',colours:'green skin, gold, deep red/green garments',variants:'puppetry white complexion, divine Narai purple — card uses mural/khon green',limits:'venerated ideal king; dignified, no caricature, no modern royal likeness',mustNotChange:'green skin, gold chada, bow drawn, royal garments'},
  'mae-thorani':{form:'Phra Mae Thorani (Vasundhara/Dharani), earth goddess of Theravada Southeast Asia; witnessed Buddha merit, wrung hair-water to wash away Mara army (Pathomsomphot); venerated today, waterworks emblem',head:'young woman, long black hair partly unbound, serene face, gold headdress',body:'beautiful woman rising from earth/lotus, modest traditional dress',limbs:'both hands twisting/wringing long hair to one side, torrent of water pouring from hair',clothing:'modest gold-green traditional Thai dress, sash, jewellery',weapons:'none; water of generosity (dana parami)',symbols:'lotus, earth mound, flood water, bodhi leaves at edge (NO Buddha, NO Mara figures)',colours:'gold, emerald, deep blue water, black hair',variants:'Khmer Preah Thorani, Burmese Wathondara, Lao forms share hair-wringing gesture (no Indian precedent)',limits:'venerated goddess: modest, serene, never sexualised/pin-up, no Buddha/Mara depiction, no logo copy',mustNotChange:'wringing long hair with both hands, water torrent, modest dress, serene'}
 };
@@ -139,15 +141,15 @@ var ART_SPECS = {
  'hujan-bunga-himmapan':'no figure; gold-pink flower rain over emerald lotus pond, rain-tree canopy, soft dawn light',
  'phaya-nak':'river surface, 5 flame-crested heads splayed, emerald undulating coils, gold collar, lotus, mist; no wings, no Buddha',
  'tri-phet':'still life: golden 3-prong trident upright on dark stone, diamond tips glowing, wind swirl, white fur tuft at base',
- hanuman:'white monkey warrior mid-leap on clouds, gold coronet, khon garment, Tri Phet in hand, tail curled, playful-heroic grin, correct monkey anatomy',
- garuda:'3/4 flight (NOT frontal emblem), eagle head, human torso, spread golden-red wings, talon legs, river far below',
+ 'thai-hanuman':'white monkey warrior mid-leap on clouds, gold coronet, khon garment, Tri Phet in hand, tail curled, playful-heroic grin, correct monkey anatomy',
+ 'thai-garuda':'3/4 flight (NOT frontal emblem), eagle head, human torso, spread golden-red wings, talon legs, river far below',
  'phra-ram':'green-skinned prince drawing long bow, tall gold chada, patterned royal garments, Ayodhya silhouette, dignified profile-3/4',
  'mae-thorani':'serene woman on lotus/earth mound wringing long black hair with both hands, blue torrent pouring, modest gold-green dress, bodhi leaves, no other figures'
 };
 var MODEL_SPECS = {
  kinnari:{plan:'kinnari',aura:0xffd890}, 'hujan-bunga-himmapan':{plan:'spell',aura:0xffc8d8},
  'phaya-nak':{plan:'naga',aura:0x5ee8a8}, 'tri-phet':{plan:'artefact',aura:0xc8e8ff},
- hanuman:{plan:'hanuman',aura:0xffffff}, garuda:{plan:'garuda',aura:0xffb060},
+ 'thai-hanuman':{plan:'thai-hanuman',aura:0xffffff}, 'thai-garuda':{plan:'thai-garuda',aura:0xffb060},
  'phra-ram':{plan:'phraram',aura:0xa8e8a0}, 'mae-thorani':{plan:'thorani',aura:0x6fc8e8}
 };
 var RARITY_SCALE = { Common:0.78, Rare:0.95, Epic:1.18, Legendary:1.45 };
@@ -259,7 +261,7 @@ function buildModel(id, THREE) {
         x,top-0.02,0,0.07,0.34,0.07);});
     add(body,TOR,GOLD,0,1.45,0,0.16,0.16,0.16,Math.PI/2);
     anim.push(function(t){body.rotation.y=Math.sin(t*0.9)*0.22;body.position.y=Math.sin(t*1.8)*0.04;});
-  } else if (spec.plan==='hanuman'){
+  } else if (spec.plan==='thai-hanuman'){
     ell(body,mat(0xe8ecec,{rough:0.95,opacity:0.92}),0,0.16,0,0.75,0.2,0.55);
     ell(body,mat(0xdfe6e8,{rough:0.95,opacity:0.9}),0.55,0.22,-0.15,0.45,0.16,0.4);
     var hm=grp(body,0,0.3,0);hm.rotation.z=0.1;
@@ -282,7 +284,7 @@ function buildModel(id, THREE) {
     [-0.14,0,0.14].forEach(function(dx,i){add(hm,CONE,GOLD,0.72+dx,2.2+(i===1?0.14:0),0.22,0.045,0.3,0.045);});
     anim.push(function(t){hm.position.y=0.3+Math.abs(Math.sin(t*2.6))*0.14;
       hm.rotation.y=Math.sin(t*1.4)*0.18;hd2.rotation.z=Math.sin(t*2)*0.07;});
-  } else if (spec.plan==='garuda'){
+  } else if (spec.plan==='thai-garuda'){
     var gd=grp(body,0,0.35,0);gd.rotation.x=0.12; // 3/4 flight, NOT emblem frontal
     lathe(gd,[[0.32,0],[0.34,0.3],[0.27,0.62],[0.33,0.98],[0.3,1.14],[0.17,1.28]],
       mat(0xa87048,{rough:0.6}),0,0.35,0,1,1,0.82);

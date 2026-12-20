@@ -40,7 +40,7 @@ the whole framework:
    the game (1.043), legendaries the least (0.925). Rarity buys effect
    complexity, scarcity (copy caps) and arrival drama — never a better ratio.
    Any expansion set whose legendaries average ~1.00 is power creep by
-   definition (see §9: one existing set does exactly this).
+   definition (see §9: one existing set did exactly this, retuned 2026-12-21).
 2. **Faction means sit in a 0.012 window** (0.953–0.965) despite different
    identities. Identity is distribution (curve, keywords, hero), not mean.
 3. **Fusions are deliberately cheap on paper** (0.920) because they also
@@ -208,8 +208,8 @@ archetype-pair secrets: light/dark, sky/sea, death/rebirth… — keyed by
 archetype *tags*, not 1,128 faction pairs). Each new faction adds **2
 thematic recipes into the shared pool**, never a private fusion card.
 48 private fusions would be undraftable, unsimmable bloat — and the one
-existing set that added 8 private fusions priced them at mean ratio 0.990
-vs the Greek pool's 0.920 (§9).
+existing set that added 8 private fusions originally priced them at mean
+ratio 0.990 vs the Greek pool's 0.920 (retuned to 0.938, §9).
 
 ## 7. Winrate targets & sim harness extension
 
@@ -347,14 +347,17 @@ faction card being buffed into a counter for everything.
 |---|---|---|---|---|
 | Greek baseline | 43 | 0.955 (non-fusion 0.961) | 0.925 | — |
 | Norse/Egyptian/Japanese | 30 (3×10) | 0.952 | 0.919 | ✅ aligned; minor warnings (Valkyrie common 0.917 under Common band, two epics 0.955, heroes unpriced in registry form) |
-| Celtic/Mesopotamian/Slavic/Polynesian | 40 (4×8 + 8 fusion) | **0.993** | **0.992** | ❌ creep: faction means 0.984–1.004 (hard error), legendaries +0.067 over Greek, private fusions 0.990 vs pool 0.920, 8-card pools capacity 20 < 24 |
+| Celtic/Mesopotamian/Slavic/Polynesian | 40 (4×8 + 8 fusion) | **0.958** (was 0.993) | **0.940** (was 0.992) | ✅ retuned 2026-12-21: faction means 0.959–0.967, non-fusion 0.964 vs Greek 0.961, fusions 0.938 (all 0.90–0.95); still open: private fusions vs shared pool, 8-card pools capacity 20 < 24 (draft hybrid) |
 
-The second set is a textbook illustration of why rule 2 exists: every card
-is individually inside 0.90–1.10, yet the set is ~3–7% stronger than Greek
-across the board and would field-winrate above the gate against older
-factions. Fix before integration: shift the set down ~0.03 mean ratio
-(legendaries first: −1 HP or −0.5 effectValue each brings 0.992 → ~0.95),
-fold its fusions into the shared pool at 0.90–0.95, and draft it hybrid.
+The second set was a textbook illustration of why rule 2 exists: every card
+was individually inside 0.90–1.10, yet the set was ~3–7% stronger than Greek
+across the board and would have field-winrated above the gate against older
+factions. **Fixed 2026-12-21** (in `myth-celtic-meso-slavic-poly.js`):
+shifted down ~0.03 mean ratio — legendaries −1 HP each (0.992 → 0.940),
+fusions into 0.90–0.95 (mean 0.938), epic/rare effect trims, commons
+untouched; set mean 0.993 → 0.958, non-fusion 0.964 vs Greek 0.961.
+Still open before integration: fold its fusions into the shared pool
+and draft it hybrid (8-card pool capacity).
 
 ## 10. Integration checklist (coordinator-owned files)
 
@@ -367,8 +370,9 @@ fold its fusions into the shared pool at 0.90–0.95, and draft it hybrid.
       output, seed manifest. No hardcoded faction list anywhere.
 - [ ] CI/pre-commit: `validateRegistry()` zero errors on the merged
       registry (Greek passed as `legacyFactions`).
-- [ ] Retune Celtic/Mesopotamian/Slavic/Polynesian set per §9 before it
-      enters the registry; price all drafted hero powers per §4.
+- [x] Retune Celtic/Mesopotamian/Slavic/Polynesian set per §9 (done
+      2026-12-21, mean 0.958); price all drafted hero powers per §4
+      before it enters the registry.
 
 Usage:
 

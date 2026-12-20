@@ -26,7 +26,14 @@ framed, UI-typeset in the existing compose_cards format). Contact sheets:
 
 `value = atk + hp*0.8 + effectValue`, `budget = cost*2.1 + 0.6`.
 All 40 ratios inside 0.90–1.10: min 0.911 (Banjir Utnapishtim),
-max 1.063 (Lamassu Muda). `validateExpansion(existingIds)` returns []
+max 1.063 (Lamassu Muda). Retuned 2026-12-21 against power creep
+(`docs/mythology-balance-plan.md` §9): set mean ratio 0.993 → **0.958**
+(non-fusion 0.994 → **0.964**, Greek baseline 0.961; faction means
+Celtic 0.959 / Mesopotamian 0.964 / Slavic 0.967 / Polynesian 0.964;
+rarity means Common 1.028 / Rare 0.947 / Epic 0.937 / Legendary 0.940;
+fusions 0.990 → **0.938**, every fusion inside 0.90–0.95). Levers:
+legendaries −1 HP, fusions −1 HP or −0.5 effectValue, epic/rare effect
+trims; commons untouched (already below the Greek common mean 1.043). `validateExpansion(existingIds)` returns []
 (counts, rarity split, keywords, research/model presence, collisions).
 Hero powers cost 2, benchmarked against Zeus/Poseidon/Hades in data.js —
 comparable swing, none strictly better. New fx keys needing engine wiring:
@@ -132,44 +139,44 @@ labelled invented combinations in epithet, research sheet and flavour.
 |---|---|---|---|---|---|---|---|
 | Kelpie (`kelpie`) | Celtic | Common | Unit | 2 | 2/3 | 0.4 | 1.000 |
 | Druid Penjaga (`druid-penjaga`) | Celtic | Common | Unit | 2 | 1/4 | 0.6 | 1.000 |
-| Banshee (`banshee`) | Celtic | Rare | Unit | 3 | 2/3 | 2.4 | 0.986 |
-| Kabut Avalon (`kabut-avalon`) | Celtic | Rare | Spell | 3 | 0/0 | 7 | 1.014 |
-| Cú Chulainn (`cu-chulainn`) | Celtic | Epic | Unit | 5 | 5/4 | 2.6 | 0.973 |
+| Banshee (`banshee`) | Celtic | Rare | Unit | 3 | 2/3 | 2.1 | 0.942 |
+| Kabut Avalon (`kabut-avalon`) | Celtic | Rare | Spell | 3 | 0/0 | 6.6 | 0.957 |
+| Cú Chulainn (`cu-chulainn`) | Celtic | Epic | Unit | 5 | 5/4 | 2.2 | 0.937 |
 | Kuali Dagda (`kuali-dagda`) | Celtic | Epic | Artefact | 4 | 0/0 | 8.5 | 0.944 |
-| Cernunnos (`cernunnos`) | Celtic | Legendary | Unit | 7 | 5/7 | 4.7 | 1.000 |
-| Morrigan (`morrigan`) | Celtic | Legendary | Unit | 7 | 5/6 | 5.5 | 1.000 |
+| Cernunnos (`cernunnos`) | Celtic | Legendary | Unit | 7 | 5/6 | 4.7 | 0.948 |
+| Morrigan (`morrigan`) | Celtic | Legendary | Unit | 7 | 5/5 | 5.5 | 0.948 |
 | Manusia Kalajengking (`manusia-kalajengking`) | Mesopotamian | Common | Unit | 2 | 3/2 | 0.4 | 1.042 |
 | Lamassu Muda (`lamassu-muda`) | Mesopotamian | Common | Unit | 2 | 1/5 | 0.1 | 1.063 |
-| Enkidu (`enkidu`) | Mesopotamian | Rare | Unit | 4 | 4/4 | 1.6 | 0.978 |
+| Enkidu (`enkidu`) | Mesopotamian | Rare | Unit | 4 | 4/4 | 1.3 | 0.944 |
 | Banjir Utnapishtim (`banjir-utnapishtim`) | Mesopotamian | Rare | Spell | 4 | 0/0 | 8.2 | 0.911 |
-| Pazuzu (`pazuzu`) | Mesopotamian | Epic | Unit | 5 | 4/5 | 2.8 | 0.973 |
+| Pazuzu (`pazuzu`) | Mesopotamian | Epic | Unit | 5 | 4/5 | 2.4 | 0.937 |
 | Tablet Takdir (`tablet-takdir`) | Mesopotamian | Epic | Artefact | 4 | 0/0 | 8.5 | 0.944 |
-| Gilgamesh (`gilgamesh`) | Mesopotamian | Legendary | Unit | 8 | 6/7 | 5.2 | 0.966 |
-| Ishtar (`ishtar`) | Mesopotamian | Legendary | Unit | 7 | 5/6 | 5.5 | 1.000 |
+| Gilgamesh (`gilgamesh`) | Mesopotamian | Legendary | Unit | 8 | 6/6 | 5.2 | 0.920 |
+| Ishtar (`ishtar`) | Mesopotamian | Legendary | Unit | 7 | 5/5 | 5.5 | 0.948 |
 | Domovoi (`domovoi`) | Slavic | Common | Unit | 1 | 1/2 | 0.2 | 1.037 |
 | Rusalka (`rusalka`) | Slavic | Common | Unit | 2 | 2/3 | 0.6 | 1.042 |
-| Leshy (`leshy`) | Slavic | Rare | Unit | 3 | 3/4 | 0.8 | 1.014 |
-| Badai Musim Dingin (`badai-musim-dingin`) | Slavic | Rare | Spell | 3 | 0/0 | 7 | 1.014 |
-| Baba Yaga (`baba-yaga`) | Slavic | Epic | Unit | 5 | 4/5 | 2.8 | 0.973 |
+| Leshy (`leshy`) | Slavic | Rare | Unit | 3 | 3/4 | 0.5 | 0.971 |
+| Badai Musim Dingin (`badai-musim-dingin`) | Slavic | Rare | Spell | 3 | 0/0 | 6.6 | 0.957 |
+| Baba Yaga (`baba-yaga`) | Slavic | Epic | Unit | 5 | 4/5 | 2.4 | 0.937 |
 | Bulu Burung Api (`bulu-burung-api`) | Slavic | Epic | Artefact | 4 | 0/0 | 8.5 | 0.944 |
-| Perun (`perun`) | Slavic | Legendary | Unit | 8 | 6/7 | 5.2 | 0.966 |
-| Veles (`veles`) | Slavic | Legendary | Unit | 7 | 4/7 | 5.4 | 0.980 |
+| Perun (`perun`) | Slavic | Legendary | Unit | 8 | 6/6 | 5.2 | 0.920 |
+| Veles (`veles`) | Slavic | Legendary | Unit | 7 | 4/6 | 5.4 | 0.928 |
 | Penjaga Arus (`penjaga-arus`) | Polynesian | Common | Unit | 2 | 2/3 | 0.6 | 1.042 |
 | Navigator Bintang (`navigator-bintang`) | Polynesian | Common | Unit | 2 | 1/4 | 0.6 | 1.000 |
-| Taniwha (`taniwha`) | Polynesian | Rare | Unit | 4 | 3/5 | 2 | 1.000 |
-| Mere Pounamu (`mere-pounamu`) | Polynesian | Rare | Artefact | 3 | 0/0 | 6.9 | 1.000 |
-| Letusan Vulkanik (`letusan-vulkanik`) | Polynesian | Epic | Spell | 5 | 0/0 | 11 | 0.991 |
-| Tangaroa (`tangaroa`) | Polynesian | Epic | Unit | 6 | 4/7 | 3.6 | 1.000 |
-| Māui (`maui`) | Polynesian | Legendary | Unit | 6 | 5/5 | 4.2 | 1.000 |
-| Pele (`pele`) | Polynesian | Legendary | Unit | 7 | 5/6 | 5.5 | 1.000 |
-| Rusa Badai (`rusa-badai`) | Fusion | Epic | Fusion | 5 | 4/5 | 2.8 | 0.973 |
-| Ratu Gagak Eclipse (`ratu-gagak-eclipse`) | Fusion | Legendary | Fusion | 7 | 5/7 | 4.7 | 1.000 |
-| Singa Bersayap Aether (`singa-bersayap-aether`) | Fusion | Epic | Fusion | 6 | 5/6 | 3.2 | 0.985 |
-| Raja Sungai Bintang (`raja-sungai-bintang`) | Fusion | Legendary | Fusion | 8 | 6/8 | 5 | 1.000 |
-| Beruang Badai (`beruang-badai`) | Fusion | Epic | Fusion | 6 | 5/7 | 2.6 | 1.000 |
-| Phoenix Burung Api (`phoenix-burung-api`) | Fusion | Legendary | Fusion | 7 | 5/6 | 5.5 | 1.000 |
-| Taniwha Kraken (`taniwha-kraken`) | Fusion | Legendary | Fusion | 8 | 5/8 | 5.8 | 0.989 |
-| Pelayar Lava (`pelayar-lava`) | Fusion | Epic | Fusion | 5 | 4/5 | 2.8 | 0.973 |
+| Taniwha (`taniwha`) | Polynesian | Rare | Unit | 4 | 3/5 | 1.6 | 0.956 |
+| Mere Pounamu (`mere-pounamu`) | Polynesian | Rare | Artefact | 3 | 0/0 | 6.5 | 0.942 |
+| Letusan Vulkanik (`letusan-vulkanik`) | Polynesian | Epic | Spell | 5 | 0/0 | 10.5 | 0.946 |
+| Tangaroa (`tangaroa`) | Polynesian | Epic | Unit | 6 | 4/6 | 3.6 | 0.939 |
+| Māui (`maui`) | Polynesian | Legendary | Unit | 6 | 5/4 | 4.2 | 0.939 |
+| Pele (`pele`) | Polynesian | Legendary | Unit | 7 | 5/5 | 5.5 | 0.948 |
+| Rusa Badai (`rusa-badai`) | Fusion | Epic | Fusion | 5 | 4/5 | 2.3 | 0.928 |
+| Ratu Gagak Eclipse (`ratu-gagak-eclipse`) | Fusion | Legendary | Fusion | 7 | 5/6 | 4.7 | 0.948 |
+| Singa Bersayap Aether (`singa-bersayap-aether`) | Fusion | Epic | Fusion | 6 | 5/5 | 3.2 | 0.924 |
+| Raja Sungai Bintang (`raja-sungai-bintang`) | Fusion | Legendary | Fusion | 8 | 6/7 | 4.8 | 0.943 |
+| Beruang Badai (`beruang-badai`) | Fusion | Epic | Fusion | 6 | 5/6 | 2.6 | 0.939 |
+| Phoenix Burung Api (`phoenix-burung-api`) | Fusion | Legendary | Fusion | 7 | 5/5 | 5.5 | 0.948 |
+| Taniwha Kraken (`taniwha-kraken`) | Fusion | Legendary | Fusion | 8 | 5/7 | 5.8 | 0.943 |
+| Pelayar Lava (`pelayar-lava`) | Fusion | Epic | Fusion | 5 | 4/5 | 2.3 | 0.928 |
 
 ## Research sheet summary (full sheet in module `RESEARCH`)
 

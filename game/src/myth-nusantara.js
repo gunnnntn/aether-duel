@@ -21,6 +21,8 @@
 //              brief, same contract as models.js: THREE.Group base at y=0,
 //              faces +Z, userData.idle(t), userData.parts, userData.meta.
 //              Or registerModels(registryObject).
+// Slug: nusantara-garuda is prefixed because bare 'garuda' belongs to
+// the earlier Hindu set (myth-hindu-china-aztec.js); name unchanged.
 // Balance: value = atk + hp*0.8 + effectValue; budget = cost*2.1 + 0.6;
 // every card ratio 0.90-1.10 (validate() recomputes; table in docs).
 // Roster: Common 2, Rare 3, Epic 3, Legendary 2; 8 Units + 1 Spell +
@@ -56,7 +58,7 @@ var FACTIONS = {
 // partials and sea/wind noise, never imitation chant or mantra.
 var VOICES = {
   'nyi-roro-kidul': { f: 196, t: 'sine',     timbre: 'calm low female alto, slow, ocean-noise breath under the tone; regal, never shrill' },
-  'garuda':         { f: 147, t: 'sawtooth', timbre: 'resonant chest voice with a brief raptor cry formant on summon only' },
+  'nusantara-garuda': { f: 147, t: 'sawtooth', timbre: 'resonant chest voice with a brief raptor cry formant on summon only' },
   'barong-ket':     { f: 98,  t: 'triangle', timbre: 'deep wooden jaw-clack percussion, no speech (Barong does not speak in performance)' },
   'rangda':         { f: 175, t: 'sawtooth', timbre: 'dry, commanding older female voice; controlled, not cackling' },
   'semar':          { f: 110, t: 'triangle', timbre: 'warm, unhurried, slightly nasal storyteller; humour without mockery' },
@@ -104,8 +106,8 @@ var RAW = [
   ['nyi-roro-kidul','Nyi Roro Kidul','Ratu Laut Selatan','Nusantara','Legendary','Unit',8,5,8,4.8,
     'Ombak Selatan: tarik & kunci 1 unit, 2 damage ke jalurnya','roroWave',['pull','root'],'nyi-roro-kidul',0.36,
     'Hijau laut adalah warnanya. Pantai selatan tahu kapan harus diam.'],
-  ['garuda','Garuda','Raja Burung','Nusantara','Legendary','Unit',8,6,7,4.4,
-    'Terbang: lewati unit darat, serangan pertama +2','garudaDive',['flying','buff'],'garuda',0.34,
+  ['nusantara-garuda','Garuda','Raja Burung','Nusantara','Legendary','Unit',8,6,7,4.4,
+    'Terbang: lewati unit darat, serangan pertama +2','garudaDive',['flying','buff'],'nusantara-garuda',0.34,
     'Ia menyeberangi langit untuk membebaskan ibunya. Tidak ada rantai yang cukup kuat.']
 ];
 
@@ -121,7 +123,7 @@ var TRADITIONS = {
   'rangda':          'Balinese Hindu — Rangda / Calonarang, fierce aspect of Durga',
   'semar':           'Javanese wayang — Semar / Sang Hyang Ismaya, punakawan guardian',
   'nyi-roro-kidul':  'Javanese & Sundanese — Queen of the Southern Sea (Samudra Kidul)',
-  'garuda':          'Hindu-Buddhist archipelago — Garuda, vahana of Vishnu (not the state emblem)'
+  'nusantara-garuda':          'Hindu-Buddhist archipelago — Garuda, vahana of Vishnu (not the state emblem)'
 };
 
 var CARDS = RAW.map(function (r) {
@@ -140,7 +142,7 @@ var byId = {}; CARDS.forEach(function (c) { byId[c.id] = c; });
 // Barong+Rangda deliberately does NOT fuse into a "winner": their pairing
 // is balance, so each fuses outward with another guardian instead.
 var FUSIONS = [
-  { id: 'griffin-badai',  recipe: ['garuda', 'pegasus'],          minCombinedCost: 8, energyCost: 1, note: 'Nusantara x Olympus: divine bird + winged horse' },
+  { id: 'griffin-badai',  recipe: ['nusantara-garuda', 'pegasus'],          minCombinedCost: 8, energyCost: 1, note: 'Nusantara x Olympus: divine bird + winged horse' },
   { id: 'leviathan-es',   recipe: ['nyi-roro-kidul', 'kraken'],   minCombinedCost: 9, energyCost: 1, note: 'Nusantara x Sea: Southern Sea queen + deep king' },
   { id: 'ksatria-eclipse',recipe: ['semar', 'charon'],            minCombinedCost: 7, energyCost: 1, note: 'Nusantara x Underworld: two guides who ferry heroes through' }
 ];
@@ -226,7 +228,7 @@ var ART_SPECS = {
   'rangda': { composition: 'Rangda standing tall, white mask face, long hair cloak to the ground, white cloth in one hand, claws raised', palette: 'white mask, gold tongue and flame ornaments, black-white checkered sash, dark hair', must: ['white mask, bulging concentric eyes, flaring nostrils','curving fangs, long gold tongue','long unkempt hair cloak, long claw nails, white magic cloth'], avoid: ['nude body','Halloween witch hat/broom','cackling caricature','"evil queen" crown'] },
   'semar': { composition: 'Semar leaning forward mid-step, one hand palm-up on his back, other reaching forward with forefinger extended', palette: 'warm skin, black-white checkered hipcloth, plain unornamented dress', must: ['short round body, bulging belly/chest/rear','flat nose, protruding lower jaw, tired eye','checkered hipcloth, forward-leaning wayang wong pose'], avoid: ['slim handsome hero','jester costume/bells','mocking clown makeup'] },
   'nyi-roro-kidul': { composition: 'queen standing on Southern Sea waves, sea-green kebaya and long dodot cloth flowing into foam, dark sand shore far behind', palette: 'sea-green (hijau gadung) and aqua, gold jewellery, white foam, deep ocean', must: ['beautiful dignified woman, long black hair','sea-green kebaya/dodot with gold detail','commanding waves, regal posture'], avoid: ['mermaid tail pin-up','bikini/seashell top','snake body as main form','horror ghost face'] },
-  'garuda': { composition: 'Garuda descending with wings spread wide, eagle head, human torso, talons forward, small amrita jar in one hand', palette: 'golden-yellow wings, emerald/gold body tones, white face, red wing accents', must: ['eagle beak, big open eyes, crown','part-human torso with two arms, bird talon legs','huge layered wings'], avoid: ['Garuda Pancasila emblem copy (shield, scroll, heraldic pose)','plain eagle with no human form','griffin (lion body)'] }
+  'nusantara-garuda': { composition: 'Garuda descending with wings spread wide, eagle head, human torso, talons forward, small amrita jar in one hand', palette: 'golden-yellow wings, emerald/gold body tones, white face, red wing accents', must: ['eagle beak, big open eyes, crown','part-human torso with two arms, bird talon legs','huge layered wings'], avoid: ['Garuda Pancasila emblem copy (shield, scroll, heraldic pose)','plain eagle with no human form','griffin (lion body)'] }
 };
 
 // ---- 3D model specs: archetype + colours + accessories per card,
@@ -241,7 +243,7 @@ var MODEL_SPECS = {
   'rangda':         { archetype: 'humanoid', skin: 0xf2eee4, garment: 0x3a3438, hair: 0x2a2226, female: true, bulk: 0.95, accessories: ['rangdaMask','hairCloak','claws','whiteCloth','checkeredSash'] },
   'semar':          { archetype: 'humanoid', skin: 0xb8845a, garment: 0x4a3a2e, hair: 0x2a2018, bulk: 1.35, accessories: ['semarBody','checkeredHipcloth','topknot'] },
   'nyi-roro-kidul': { archetype: 'humanoid', skin: 0xc89878, garment: 0x1e7a62, hair: 0x14181c, female: true, bulk: 0.92, accessories: ['kebaya','goldCrown','waveBase','longHair'] },
-  'garuda':         { archetype: 'garuda', body: 0xc8983a, wing: 0xe8b84a, wingTip: 0xb84a2e, face: 0xf2ead8 }
+  'nusantara-garuda': { archetype: 'nusantara-garuda', body: 0xc8983a, wing: 0xe8b84a, wingTip: 0xb84a2e, face: 0xf2ead8 }
 };
 
 
@@ -635,7 +637,7 @@ function buildModel(id, THREE) {
     return 1.85;
   }
 
-  function garuda() {
+  function nusantaraGaruda() {
     var body = grp(root, 0, 0.25, 0); parts.body = body;
     var bodyM = mat(spec.body, { rough: 0.6 });
     var skinM = mat(0xc89878, { rough: 0.6 });
@@ -743,7 +745,7 @@ function buildModel(id, THREE) {
     case 'hornbill': height = hornbill(); break;
     case 'singa': height = singa(); break;
     case 'barong': height = barong(); break;
-    case 'garuda': height = garuda(); break;
+    case 'nusantara-garuda': height = nusantaraGaruda(); break;
     case 'spell-rice': height = spellRice(); break;
     case 'artefact-kujang': height = artefactKujang(); break;
     default: height = humanoid(); break;

@@ -85,11 +85,13 @@ function surfaceTex(THREE, kind) {
       for (i = 0; i < 150; i++) {
         var bx = rnd() * S, by = rnd() * S;
         g = x.createRadialGradient(bx, by, 1, bx, by, 9 + rnd() * 20);
-        g.addColorStop(0, rnd() > .5 ? 'rgba(215,170,140,.045)' : 'rgba(255,240,225,.05)');
+        g.addColorStop(0, rnd() > .5 ? 'rgba(205,155,120,.10)' : 'rgba(255,238,220,.10)');
         g.addColorStop(1, 'rgba(255,255,255,0)');
         x.fillStyle = g; x.fillRect(0, 0, S, S);
       }
-      for (i = 0; i < 350; i++) { x.fillStyle = 'rgba(120,90,70,.045)'; x.fillRect(rnd() * S, rnd() * S, 1, 1); }
+      for (i = 0; i < 1100; i++) { x.fillStyle = 'rgba(115,82,60,.08)'; x.fillRect(rnd() * S, rnd() * S, 1, 1); }
+      for (i = 0; i < 90; i++) { x.strokeStyle = 'rgba(130,95,70,.07)'; var wx = rnd() * S, wy = rnd() * S;
+        x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + 4 + rnd() * 9, wy + (rnd() - .5) * 3); x.stroke(); }
     }
     var tex = new THREE.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -99,7 +101,7 @@ function surfaceTex(THREE, kind) {
     TEXC[kind] = tex; return tex;
   } catch (e) { return null; }
 }
-var BUMP = { skin: .08, grain: .07, cloth: .09, leather: .16, metal: .07, hair: .16, fur: .20, scale: .42, feather: .28, stone: .32 };
+var BUMP = { skin: .20, grain: .07, cloth: .09, leather: .16, metal: .07, hair: .05, fur: .08, scale: .42, feather: .28, stone: .32 };
 function mat(THREE, color, o) {
   o = o || {};
   var rough = o.rough != null ? o.rough : .62, metal = o.metal || 0;
@@ -328,123 +330,166 @@ function gridGeometry(THREE, fn, nu, nv, wrapU) {
 }
 // Torso in torso-local space: hips y~-0.1, waist .12, chest .42, neck base .66.
 // muscle 0..1 definition strength; female: bust + narrower waist, softer abs.
+// Cross-section is a superellipse (flatter front/back, fuller sides) and all
+// relief is low-amplitude, wide-gaussian displacement, so pecs/abs read as
+// flesh over a ribcage -- never a shelf, stacked rolls or painted blocks.
 function torsoGeometry(THREE, female, muscle) {
   var key = 'torso' + (female ? 'F' : 'M') + Math.round(muscle * 4);
   return geo(THREE, key, function () {
     var rxP = female
-      ? [[-.16, .02], [-.10, .145], [0, .172], [.12, .137], [.24, .144], [.36, .168], [.46, .172], [.54, .140], [.61, .085], [.67, .055]]
-      : [[-.16, .02], [-.10, .140], [0, .168], [.12, .146], [.24, .158], [.36, .200], [.45, .212], [.53, .188], [.60, .118], [.67, .058]];
+      ? [[-.16, .02], [-.10, .142], [0, .168], [.12, .133], [.24, .142], [.36, .164], [.46, .168], [.54, .142], [.61, .088], [.67, .056]]
+      : [[-.16, .02], [-.10, .138], [0, .164], [.12, .144], [.24, .156], [.36, .194], [.45, .206], [.53, .190], [.60, .126], [.67, .058]];
     var rzP = female
-      ? [[-.16, .02], [-.10, .105], [0, .122], [.12, .098], [.24, .104], [.36, .118], [.46, .116], [.54, .098], [.61, .068], [.67, .05]]
-      : [[-.16, .02], [-.10, .102], [0, .120], [.12, .104], [.24, .112], [.36, .132], [.45, .138], [.53, .122], [.60, .088], [.67, .052]];
+      ? [[-.16, .02], [-.10, .102], [0, .118], [.12, .095], [.24, .101], [.36, .114], [.46, .112], [.54, .097], [.61, .067], [.67, .05]]
+      : [[-.16, .02], [-.10, .100], [0, .117], [.12, .102], [.24, .110], [.36, .128], [.45, .133], [.53, .120], [.60, .089], [.67, .052]];
     var m = muscle, absM = female ? m * .45 : m;
     return gridGeometry(THREE, function (u, v) {
       var y = -0.16 + v * 0.83;
       var a = -Math.PI / 2 + u * Math.PI * 2;      // seam at back centre
       var ca = Math.cos(a), sa = Math.sin(a);       // sa>0 = front (+Z)
       var rx = profileAt(rxP, y), rz = profileAt(rzP, y);
-      var x = rx * ca, z = rz * sa, d = 0;
+      // superellipse section: exponent <1 flattens front/back planes
+      var x = rx * Math.sign(ca) * Math.pow(Math.abs(ca), .80);
+      var z = rz * Math.sign(sa) * Math.pow(Math.abs(sa), .92);
+      var d = 0;
       var front = sstep(-.15, .55, sa), back = sstep(-.15, .55, -sa);
       var ax = Math.abs(x);
       if (front > 0.01) {
         if (female) { // integrated bust, soft cleavage valley
-          d += .041 * (gauss(x, y, -.082, .395, .068, .078) + gauss(x, y, .082, .395, .068, .078)) * front;
-          d -= .012 * gauss(x, y, 0, .40, .02, .09) * front;
-          d += .010 * gauss(x, y, 0, .30, .09, .05) * front;            // underbust curve
-        } else {      // pectorals: broad smooth shelves, squared lower edge
-          var pec = gauss(x, y, -.096, .442, .106, .074) + gauss(x, y, .096, .442, .106, .074);
-          d += (.011 + .019 * m) * pec * front;
-          d += .009 * gauss(x, y, 0, .505, .165, .052) * front;          // upper-chest shelf
-          d -= .009 * gauss(x, y, 0, .45, .016, .075) * front;          // sternum groove
-          d += .010 * (gauss(x, y, -.10, .545, .085, .028) + gauss(x, y, .10, .545, .085, .028)) * front; // clavicles
+          d += .038 * (gauss(x, y, -.080, .392, .066, .082) + gauss(x, y, .080, .392, .066, .082)) * front;
+          d -= .010 * gauss(x, y, 0, .40, .02, .09) * front;
+          d += .008 * gauss(x, y, 0, .298, .09, .05) * front;            // underbust curve
+        } else {      // pectorals: broad fans sweeping to the armpit, soft lower edge
+          var pec = gauss(x, y, -.098, .438, .112, .088) + gauss(x, y, .098, .438, .112, .088);
+          d += (.010 + .021 * m) * pec * front;
+          d += .006 * (gauss(x, y, -.150, .462, .062, .062) + gauss(x, y, .150, .462, .062, .062)) * front; // pec->deltoid fan
+          d -= (.003 + .007 * m) * gauss(x, y, 0, .348, .150, .018) * front;   // under-pec shadow line
+          d -= .005 * gauss(x, y, 0, .45, .015, .080) * front;                 // sternum groove
+          d += .006 * (gauss(x, y, -.098, .542, .088, .026) + gauss(x, y, .098, .542, .088, .026)) * front; // clavicles
+          d += .005 * gauss(x, y, 0, .575, .070, .035) * front;                // suprasternal / trap front
         }
-        // abdominals: 3 smooth rows x 2, shallow grooves between (never blocks)
-        var rows = [.292, .212, .132];
+        // abdominals ("roti sobek"): tall soft bellies, hairline grooves.
+        // Wide sy + low amplitude + gentle tint = definition without rolls.
+        var rows = [.290, .208, .126];
         for (var r = 0; r < 3; r++)
-          d += (.007 + .016 * absM) * (gauss(x, y, -.053, rows[r], .050, .036) +
-                                       gauss(x, y, .053, rows[r], .050, .036)) * front;
-        d -= (.004 + .008 * absM) * gauss(x, y, 0, .21, .013, .13) * front;        // linea alba
-        d -= (.003 + .006 * absM) * (gauss(x, y, 0, .252, .105, .011) +
-                                     gauss(x, y, 0, .172, .105, .011)) * front;    // tendinous lines
-        d -= .007 * gauss(x, y, 0, .088, .013, .016) * front;                      // navel
+          d += (.007 + .023 * absM) * (gauss(x, y, -.050, rows[r], .047, .045) +
+                                       gauss(x, y, .050, rows[r], .049, .046)) * front;
+        d -= (.003 + .007 * absM) * gauss(x, y, 0, .205, .010, .135) * front;        // linea alba
+        d -= (.0025 + .006 * absM) * (gauss(x, y, 0, .249, .095, .009) +
+                                      gauss(x, y, 0, .167, .095, .009)) * front;    // tendinous lines
+        d -= .005 * gauss(x, y, 0, .082, .012, .015) * front;                        // navel
+        d += .004 * gauss(x, y, 0, .045, .075, .045) * front;                        // lower-abdomen fullness
         // obliques sweeping down to the hips + Adonis V groove
-        var obX = .128 + Math.max(0, .26 - y) * .16;
-        d += (.006 + .015 * absM) * (gauss(x, y, -obX, .175, .040, .095) +
-                                     gauss(x, y, obX, .175, .040, .095)) * front;
-        var vLine = Math.abs(ax - (.062 + Math.max(0, y - .01) * .55));
-        d -= .006 * absM * Math.exp(-(vLine * vLine) / .00022) * sstep(-.02, .05, y) * (1 - sstep(.10, .17, y)) * front;
+        var obX = .126 + Math.max(0, .26 - y) * .16;
+        d += (.004 + .010 * absM) * (gauss(x, y, -obX, .175, .042, .100) +
+                                     gauss(x, y, obX, .175, .042, .100)) * front;
+        var vLine = Math.abs(ax - (.060 + Math.max(0, y - .01) * .55));
+        d -= .004 * absM * Math.exp(-(vLine * vLine) / .00022) * sstep(-.02, .05, y) * (1 - sstep(.10, .17, y)) * front;
         // serratus fingers under the pecs, sides
         if (!female) for (var k2 = 0; k2 < 3; k2++)
-          d += .007 * m * (gauss(x, y, -.172, .345 - k2 * .042, .030, .022) +
-                           gauss(x, y, .172, .345 - k2 * .042, .030, .022)) * front;
+          d += .005 * m * (gauss(x, y, -.168, .342 - k2 * .042, .032, .024) +
+                           gauss(x, y, .168, .342 - k2 * .042, .032, .024)) * front;
       }
+      // deltoid root / shoulder blend bump on each side of the ribcage,
+      // so the arm emerges from the torso instead of balling onto it
+      var sideW = Math.pow(Math.abs(ca), 3);
+      d += (.010 + .014 * m) * gauss(y, 0, .505, 0, .085, 1) * sideW;
       if (back > 0.01) { // trapezius, scapulae, lats, spine groove
-        d += .020 * (0.4 + 0.6 * m) * gauss(x, y, 0, .555, .115, .055) * back;
-        d += .013 * (0.4 + 0.6 * m) * (gauss(x, y, -.092, .425, .062, .075) +
-                                       gauss(x, y, .092, .425, .062, .075)) * back;
-        d += .015 * (0.4 + 0.6 * m) * (gauss(x, y, -.148, .30, .048, .11) +
-                                       gauss(x, y, .148, .30, .048, .11)) * back;
-        d -= .009 * gauss(x, y, 0, .34, .015, .20) * back;
-        d += .010 * (gauss(x, y, -.075, .02, .06, .07) + gauss(x, y, .075, .02, .06, .07)) * back; // glute shelf top
+        d += .017 * (0.4 + 0.6 * m) * gauss(x, y, 0, .555, .118, .058) * back;
+        d += .011 * (0.4 + 0.6 * m) * (gauss(x, y, -.090, .425, .064, .078) +
+                                       gauss(x, y, .090, .425, .064, .078)) * back;
+        d += .013 * (0.4 + 0.6 * m) * (gauss(x, y, -.146, .30, .050, .115) +
+                                       gauss(x, y, .146, .30, .050, .115)) * back;
+        d -= .007 * gauss(x, y, 0, .34, .015, .20) * back;
+        d += .009 * (gauss(x, y, -.073, .02, .06, .07) + gauss(x, y, .073, .02, .06, .07)) * back; // glute shelf top
       }
-      var shade = Math.min(1.07, Math.max(.76, 1 + d * 2.6));
-      return [x + ca * d, y, z + sa * d, shade, shade * (d < 0 ? .93 : .985), shade * (d < 0 ? .90 : .97)];
-    }, 44, 36, true);
+      var shade = Math.min(1.07, Math.max(.72, 1 + d * 3.4));
+      return [x + ca * d, y, z + sa * d, shade, shade * (d < 0 ? .945 : .988), shade * (d < 0 ? .915 : .975)];
+    }, 40, 32, true);
   });
 }
-// Limb along -Y, unit length. Radius profile + angular muscle bellies.
+// Limb along -Y, unit length. Smooth radius profile + angular muscle
+// bellies with a centre-line bow, so a limb is one continuous muscle mass
+// (bicep/tricep, brachioradialis, quads, calf) -- never a seamed cylinder.
+// End radii match the neighbouring segment / joint sphere at elbow & wrist.
 function limbGeometry(THREE, kind) {
   return geo(THREE, 'limb' + kind, function () {
     var P = {
-      upperArm: { r: [[0, .075], [.16, .076], [.45, .065], [.78, .052], [1, .043]],
-        belly: [[.38, 1, .017], [.30, -1, .014], [.08, 0, .012]] },        // bicep/tricep/deltoid
-      forearm: { r: [[0, .050], [.18, .059], [.48, .047], [.82, .035], [1, .030]],
-        belly: [[.24, 1, .011], [.30, -1, .008]] },                          // brachioradialis
-      thigh: { r: [[0, .104], [.24, .099], [.55, .083], [.85, .065], [1, .057]],
-        belly: [[.34, 1, .021], [.30, -1, .017], [.12, 0, .010]] },         // quads/hamstrings
-      shin: { r: [[0, .060], [.16, .067], [.45, .051], [.80, .037], [1, .032]],
-        belly: [[.22, -1, .023], [.55, 1, .006]] }                           // calf (gastrocnemius)
+      upperArm: { r: [[0, .068], [.14, .080], [.38, .074], [.66, .059], [.88, .046], [1, .024]],
+        belly: [[.40, 1, .037, .30], [.34, -1, .031, .32], [.10, 0, .026, .20]], bow: .012 },   // bicep/tricep/deltoid
+      forearm: { r: [[0, .028], [.16, .057], [.42, .048], [.72, .037], [.92, .030], [1, .027]],
+        belly: [[.22, 1, .017, .26], [.30, -1, .013, .30], [.18, 0, .015, .22]], bow: .007 },   // brachioradialis/flexors
+      thigh: { r: [[0, .102], [.22, .100], [.52, .085], [.84, .066], [1, .057]],
+        belly: [[.34, 1, .021, .32], [.30, -1, .017, .32], [.12, 0, .011, .24]], bow: .008 },   // quads/hamstrings
+      shin: { r: [[0, .058], [.16, .066], [.45, .051], [.80, .037], [1, .032]],
+        belly: [[.22, -1, .023, .26], [.55, 1, .006, .34]], bow: -.004 }                          // calf (gastrocnemius)
     }[kind];
     return gridGeometry(THREE, function (u, v) {
       var a = -Math.PI / 2 + u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       var r = profileAt(P.r, v), d = 0;
       for (var i = 0; i < P.belly.length; i++) {
-        var b = P.belly[i]; // [vCentre, front(+1)/back(-1)/side(0), amp]
-        var dirW = b[1] === 0 ? Math.abs(ca) : sstep(-.2, .7, sa * b[1]);
-        var dv = (v - b[0]) / .24;
+        var b = P.belly[i]; // [vCentre, front(+1)/back(-1)/side(0), amp, vSpread]
+        var dirW = b[1] === 0 ? Math.pow(Math.abs(ca), 1.6) : sstep(-.25, .75, sa * b[1]);
+        var dv = (v - b[0]) / b[3];
         d += b[2] * Math.exp(-dv * dv) * dirW;
         if (kind === 'shin' && b[1] === -1) // two calf heads, centre groove
           d -= .009 * Math.exp(-dv * dv) * sstep(.35, .95, -sa) * Math.exp(-(ca * ca) / .02);
+        if (kind === 'upperArm' && b[1] === 1) // bicep/tricep side groove
+          d -= .006 * Math.exp(-dv * dv) * Math.pow(Math.abs(ca), 4);
       }
-      var rr = r + d, flat = kind === 'forearm' ? .88 : .94;
-      var shade = Math.min(1.05, Math.max(.84, 1 + d * 2.2));
-      return [ca * rr, -v, sa * rr * flat, shade, shade * .985, shade * .97];
-    }, 22, 16, true);
+      var rr = r + d, flat = kind === 'forearm' ? .90 : .95;
+      // oval section (fuller front/back) + gentle bow of the whole mass
+      var ex = Math.sign(ca) * Math.pow(Math.abs(ca), .88), ez = Math.sign(sa) * Math.pow(Math.abs(sa), .94);
+      var shade = Math.min(1.05, Math.max(.80, 1 + d * 2.2));
+      return [ex * rr, -v, ez * rr * flat + Math.sin(v * Math.PI) * P.bow,
+              shade, shade * .988, shade * .975];
+    }, 18, 14, true);
   });
 }
-// Head: deformed sphere — tapered jaw, chin, cheekbones, brow, eye sockets.
+// Head: sculpted skull -- narrower/taller than a ball, with temple, cheekbone,
+// jaw-angle and chin planes, brow ridge, eye sockets and a flattened face
+// plane. Width profile makes cheekbones the widest point, jaw narrower,
+// chin narrower still; the underside of the jaw is lifted at sides/back.
 function headGeometry(THREE, female) {
   return geo(THREE, 'head' + (female ? 'F' : 'M'), function () {
-    var g = new THREE.SphereGeometry(1, 26, 18);
+    var g = new THREE.SphereGeometry(1, 30, 20);
     var pos = g.attributes.position, col = [];
+    var wP = [[-1, .60], [-.84, .74], [-.60, female ? .83 : .86], [-.34, .97],
+              [-.05, .985], [.30, .95], [.65, .885], [1, .74]];
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      var front = sstep(-.1, .7, z);
-      var jaw = sstep(-.05, -.95, y);                       // 0 top -> 1 chin
-      x *= (1 - jaw * (female ? .30 : .23)) * (1 - .09 * sstep(.35, 1, y)); // jaw taper, narrower crown
-      z *= 1 - jaw * .16;
-      z += .10 * gauss(x, y, 0, -.88, .30, .20) * front;    // chin
-      x += Math.sign(x) * .045 * gauss(Math.abs(x), y, .62, -.28, .30, .26) * front; // cheekbones
-      z += .035 * gauss(x, y, 0, .20, .62, .20) * front;    // brow ridge
-      z -= .055 * (gauss(x, y, -.38, .02, .24, .20) + gauss(x, y, .38, .02, .24, .20)) * front; // sockets
-      z -= .05 * sstep(.4, 1, y) * front;                   // forehead slope
-      z -= .04 * gauss(x, y, 0, -.55, .34, .22) * front;    // mouth recess
-      if (z < 0) z *= 1.04;                                 // occiput
+      var ax = Math.abs(x), front = sstep(-.15, .65, z);
+      x *= profileAt(wP, y);
+      ax = Math.abs(x);
+      // flatter face plane / fuller sides (superellipse-ish shaping)
+      if (z > 0) z = Math.pow(z, .80) * (1 - .13 * sstep(.15, .95, y));  // forehead slope
+      else z = -Math.pow(-z, .92) * 1.05;                                // occiput
+      x = Math.sign(x) * Math.pow(ax, .94);
+      ax = Math.abs(x);
+      // planes & landmarks (unit space, front-weighted)
+      z += .068 * gauss(ax, y, .36, .25, .30, .15) * front;              // brow ridge arcs
+      z -= .020 * gauss(x, y, 0, .27, .13, .14) * front;                 // glabella dip
+      z -= .072 * gauss(ax, y, .37, .03, .25, .19) * front;              // eye sockets
+      z += .020 * gauss(ax, y, .40, -.16, .26, .13) * front;             // infraorbital rim
+      x += Math.sign(x) * .030 * gauss(ax, y, .74, -.30, .27, .23);      // cheekbones (widest)
+      z += .015 * gauss(ax, y, .62, -.32, .30, .24) * front;             // cheek front
+      z -= .028 * gauss(ax, y, .54, -.54, .30, .20) * front;             // cheek hollow
+      x += Math.sign(x) * (female ? .018 : .036) * gauss(ax, y, .60, -.64, .26, .20); // jaw angle / masseter
+      z -= .016 * gauss(ax, y, .30, -.60, .10, .24) * front;             // nasolabial fold
+      z -= .030 * gauss(x, y, 0, -.64, .36, .20) * front;                // mouth recess
+      z += .075 * gauss(x, y, 0, -.90, .32, .18) * front;                // chin
+      x -= Math.sign(x) * .042 * gauss(ax, y, .82, .36, .24, .30);       // temples
+      // lift jaw underside at sides/back so the chin is a point, not a ball bottom
+      var under = sstep(-.58, -1, y);
+      y += .13 * under * (1 - gauss(x, z, 0, .75, .42, .45));
+      y -= .018 * gauss(x, y, 0, -.95, .30, .16) * front;                // chin tip
       pos.setXYZ(i, x, y, z);
-      var warm = gauss(Math.abs(x), y, .55, -.38, .34, .30) * front;   // cheek warmth
-      var sock = gauss(Math.abs(x), y, .38, .02, .26, .22) * front;
-      var sh = 1 - sock * .16;
-      col.push(sh * (1 + warm * .05), sh * (1 - warm * .03), sh * (1 - warm * .07));
+      // vertex tint: socket/temple/hollow shadow, cheek warmth, brow light
+      var sock = gauss(ax, y, .37, .03, .27, .21) * front;
+      var hollow = gauss(ax, y, .54, -.54, .32, .22) * front;
+      var warm = gauss(ax, y, .52, -.40, .32, .26) * front;
+      var sh = 1 - sock * .27 - hollow * .13 - under * .13 + .03 * gauss(x, y, 0, .55, .5, .4) * front;
+      col.push(sh * (1 + warm * .045), sh * (1 - warm * .025), sh * (1 - warm * .065));
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
@@ -479,110 +524,210 @@ function eyes(c, head, color, x, y, z, r, glow) { // creature eyes: glossy + hig
     if (!glow) c.m(head, c.g.sphS, c.mat(0xffffff, { basic: true }), s * x - r * .3, y + r * .45, z + r * .62, r * .26, r * .26, r * .14);
   });
 }
-// Human head on the sculpted skull: whites/iris/pupil/lids/brows, nose with
-// nostrils, lips, ears. o: {skin, female, eyeColor, eyeGlow, browColor, lips}
+// Human head on the sculpted skull: almond eyes with lids/crease/brows, a
+// sculpted nose (bridge -> dorsum -> tip -> alae, nostril shadow tucked
+// underneath, never a peg with dots), natural lips, ears.
+// o: {skin, female, eyeColor, eyeGlow, browColor, lips}
 function humanHead(c, o) {
   var head = c.grp(null, 0, 0, 0);
   var skinHex = o.skin || SKIN.tan;
-  var skin = c.mat(skinHex, { rough: .52, tex: 'skin' });
-  var skinVC = c.mat(skinHex, { rough: .52, tex: 'skin', vc: 1 });
+  var skin = c.mat(skinHex, { rough: .67, tex: 'skin' });
+  var skinVC = c.mat(skinHex, { rough: .67, tex: 'skin', vc: 1 });
+  var skinDark = c.mat(shadeColor(skinHex, .74), { rough: .62, tex: 'skin' });
   var skull = new c.T.Mesh(headGeometry(c.T, !!o.female), skinVC);
-  skull.scale.set(o.female ? .142 : .147, .200, .168);
-  skull.position.y = .01; skull.castShadow = true; skull.receiveShadow = true;
+  skull.scale.set(o.female ? .123 : .128, o.female ? .212 : .220, o.female ? .150 : .158);
+  skull.position.y = .012; skull.castShadow = true; skull.receiveShadow = true;
   head.add(skull);
-  // eyes: white, iris, pupil, catchlight, upper lid, brow
+  // ---- almond eyes: white, iris, pupil, catchlight, lids, crease, brow ----
   var irisC = o.eyeColor || 0x3a2415;
+  var browM = c.mat(shadeColor(o.browColor || 0x2e2018, 1.02), { rough: .95, tex: 'hair' });
   [-1, 1].forEach(function (sd) {
-    var ex = sd * .054, ey = .012, ez = .141;
-    c.m(head, c.g.sphS, c.mat(0xf2eadc, { rough: .28, tex: 'grain' }), ex, ey, ez, .024, .015, .013);
-    var iris = c.m(head, c.g.sphS,
-      c.mat(irisC, o.eyeGlow ? { emissive: irisC, ei: 1.7, rough: .2, tex: 'grain' } : { rough: .16, tex: 'grain' }),
-      ex, ey, ez + .009, .0142, .0142, .008);
-    c.m(head, c.g.sphS, c.mat(0x120c08, { rough: .15, tex: 'grain' }), ex, ey, ez + .017, .0068, .0068, .005);
-    c.m(head, c.g.sphS, c.mat(0xffffff, { basic: true }), ex - .005, ey + .006, ez + .020, .0034, .0034, .002);
-    c.m(head, c.g.sphS, skin, ex, ey + .0125, ez + .003, .027, .010, .014, -.35);   // upper lid
-    var browM = c.mat(shadeColor(o.browColor || 0x2e2018, .62), { rough: .92, tex: 'hair' });
-    c.tube(head, [[ex - sd * .030, ey + .027, ez + .005], [ex, ey + .036, ez + .012],
-      [ex + sd * .034, ey + .030, ez - .004]], .015, .008, browM, 8);                // brow arc
-    // ear: outer + inner shadow
-    c.m(head, c.g.sphS, skin, sd * .138, -.025, -.005, .014, .036, .025);
-    c.m(head, c.g.sphS, c.mat(shadeColor(skinHex, .72), { rough: .6, tex: 'skin' }),
-      sd * .148, -.025, .002, .007, .020, .014);
+    var ex = sd * .050, ey = .016, ez = .138;
+    c.m(head, c.g.sphS, c.mat(0xe6d9c4, { rough: .38, tex: 'grain' }),
+      ex, ey, ez, .021, .011, .009, 0, sd * .20, sd * -.07);                     // almond white, recessed in socket
+    c.m(head, c.g.sphS,
+      c.mat(irisC, o.eyeGlow ? { emissive: irisC, ei: 1.7, rough: .2, tex: 'grain' } : { rough: .22, tex: 'grain' }),
+      ex, ey - .001, ez + .005, .0098, .0098, .0055);
+    c.m(head, c.g.sphS, c.mat(0x120c08, { rough: .22, tex: 'grain' }), ex, ey - .001, ez + .0085, .0042, .0042, .0032);
+    c.m(head, c.g.sphS, c.mat(0xffffff, { basic: true }), ex - .003, ey + .002, ez + .0105, .002, .002, .0016);
+    // upper-lid hood: skin mass hanging over the top third of the iris,
+    // with a crease line above it -- the eye sits IN the socket, not on it
+    c.m(head, c.g.sphS, skin, ex, ey + .012, ez - .001, .024, .0065, .008, -.45, sd * .15, sd * -.06);
+    c.tube(head, [[ex - sd * .021, ey + .019, ez + .004], [ex, ey + .0215, ez + .006],
+      [ex + sd * .023, ey + .017, ez - .001]], .0016, .0013, skinDark, 8).castShadow = false; // lid crease
+    c.tube(head, [[ex - sd * .019, ey - .0095, ez + .006], [ex, ey - .012, ez + .008],
+      [ex + sd * .021, ey - .0085, ez + .001]], .0034, .0028, skin, 8);              // lower lid rim
+    // brow: tapered, flatter arc set back on the brow ridge (no angry slash)
+    c.tube(head, [[ex - sd * .025, ey + .029, ez + .008], [ex - sd * .008, ey + .032, ez + .010],
+      [ex + sd * .014, ey + .032, ez + .008], [ex + sd * .032, ey + .030, ez + .002]], .009, .006, browM, 10).castShadow = false;
+    // ear: outer shell + inner shadow, tucked to the narrower skull
+    c.m(head, c.g.sphS, skin, sd * .121, -.022, -.006, .013, .034, .023, 0, sd * .18, sd * .06);
+    c.m(head, c.g.sphS, skinDark, sd * .130, -.022, .001, .006, .019, .013, 0, sd * .18, 0);
   });
-  // nose: bridge, tip, nostril wings, nostrils
-  c.seg(head, 0, .048, .146, 0, -.034, .174, .017, .021, skin);
-  c.m(head, c.g.sphS, skin, 0, -.052, .171, .019, .016, .018);
-  [-1, 1].forEach(function (sd) {
-    c.m(head, c.g.sphS, c.mat(shadeColor(skinHex, .45), { rough: .7, tex: 'skin' }),
-      sd * .011, -.088, .166, .006, .004, .005);
-  });
-  // lips: upper/lower with mouth line; fuller + rosier for female / o.lips
-  var lipC = o.female || o.lips ? 0xa05a4e : 0x8f5f52;
+  // ---- sculpted nose: one surface, bridge blends into glabella, dorsum
+  // widens to tip + alae, base recedes; edges embed into the face plane ----
+  var nose = c.sculpt(head, skinVC, function (u, v) { // v 0 bridge -> 1 base
+    var s2 = (u - .5) * 2, as = Math.abs(s2);
+    // shorter + wider than a peg: broad bridge, wide alar base, low profile,
+    // edges pulled back into the face plane so the surface blends, not sticks on
+    var w = profileAt([[0, .030], [.35, .034], [.65, .038], [.85, .044], [1, .040]], v);
+    var p = profileAt([[0, .002], [.30, .007], [.60, .012], [.78, .016], [.92, .013], [1, .006]], v);
+    var y = .050 - v * .122 + sstep(.72, 1, v) * as * as * .010 - (1 - as) * sstep(.84, 1, v) * .002;
+    var z = .148 - v * .005 + p * (1 - Math.pow(as, 1.35))
+       - .017 * Math.pow(as, 3) * (1 - v * .35)           // side edges embed into cheeks
+        + .005 * gauss(as, v, .84, .88, .24, .16)          // alae (nostril wings)
+      - .004 * gauss(as, v, .62, .78, .18, .22);         // alar groove
+    var shade = Math.min(1.03, Math.max(.80,
+      .95 + .04 * (1 - as) * sstep(.1, .8, v) - .09 * sstep(.88, 1, v)
+      - .08 * gauss(as, v, .62, .82, .20, .18)));        // groove + underside shadow
+    return [s2 * w, y, z, shade, shade * .985, shade * .965];
+  }, 20, 16, false);
+  nose.castShadow = true;
+  // nostrils read from the sculpted underside shading alone -- no dot meshes
+  // ---- lips: modest, mouth line + corners; beard moustache covers upper lip ----
+  var lipC = o.female || o.lips ? 0x9c564c : 0x8a5f52;
   var lipM = c.mat(lipC, { rough: .46, tex: 'skin' });
   var full = o.female || o.lips ? 1.12 : 1;
-  c.m(head, c.g.sphS, lipM, 0, -.140, .136, .036 * full, .0085 * full, .013);
-  c.m(head, c.g.sphS, lipM, 0, -.155, .138, .032 * full, .010 * full, .015);
-  c.m(head, c.g.sphS, c.mat(shadeColor(lipC, .55), { rough: .6, tex: 'skin' }), 0, -.149, .150, .034, .0035, .007);
+  c.m(head, c.g.sphS, lipM, 0, -.137, .130, .024 * full, .0065 * full, .009).castShadow = false;
+  c.m(head, c.g.sphS, lipM, 0, -.153, .135, .021 * full, .007 * full, .009).castShadow = false;
+  c.m(head, c.g.sphS, c.mat(shadeColor(lipC, .52), { rough: .6, tex: 'skin' }), 0, -.145, .140, .022, .0024, .004).castShadow = false;
+  [-1, 1].forEach(function (sd) {
+    c.m(head, c.g.sphS, c.mat(shadeColor(lipC, .6), { rough: .6, tex: 'skin' }),
+      sd * .027, -.144, .144, .004, .003, .004);
+  });
   return head;
+}
+// Hair: sculpted shell with an irregular hairline (forehead/temples/sides/
+// nape at different heights), strand grooves + striping in the surface, and
+// individual tapered locks swept back from the hairline and falling at the
+// sides/back -- volumetric hair, never a smooth helmet cap.
+function hairShellGeometry(THREE) {
+  return geo(THREE, 'hairShell', function () {
+    var g = new THREE.SphereGeometry(1, 32, 20);
+    var pos = g.attributes.position, col = [];
+    var hlP = [[0, .40], [.55, .30], [.95, .14], [1.57, .02], [2.30, -.30], [3.15, -.56]];
+    for (var i = 0; i < pos.count; i++) {
+      var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      var th = Math.atan2(x, z), ath = Math.abs(th);
+      var hl = profileAt(hlP, ath) + .015 * Math.sin(th * 7 + 1.3) + .009 * Math.sin(th * 13 + .5);
+      var strand = Math.sin(th * 34 + y * 6.5 + Math.sin(th * 5) * 2.2);
+      var part = Math.exp(-(th * th) / .020) * sstep(.05, .75, y);   // centre parting
+      var r = 1 + .046 * strand + .016 * Math.sin(th * 61 - y * 9) - .055 * part;
+      if (y < hl) { // below hairline: tuck inside the skull, edge folds under
+        var depth = Math.min(1, (hl - y) * 3.2);
+        r *= 1 - .13 * depth;
+        y = hl - (hl - y) * .30;
+      }
+      x *= r; z *= r * (z < 0 ? 1.04 : 1);
+      y += .045 * sstep(.25, 1, y);                    // crown volume
+      pos.setXYZ(i, x, y, z);
+      var shade = Math.min(1.07, Math.max(.70, .92 + .17 * strand + .08 * sstep(0, 1, y) - .08 * sstep(-.2, -1, y) - .30 * part));
+      col.push(shade, shade * .995, shade * .99);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  });
 }
 function hairCap(c, head, color, o) {
   o = o || {};
   var m = c.mat(color, { rough: .9, tex: 'hair' });
-  var m2 = c.mat(shadeColor(color, 1.28), { rough: .9, tex: 'hair' });   // sun-lit strand tone
-  var m3 = c.mat(shadeColor(color, .72), { rough: .92, tex: 'hair' });   // shadow tone
-  var cap = c.ell(head, m, 0, .074, -.046, .158, .188, .174);
-  // swept strand ridges over the crown, front hairline -> back
-  for (var k = 0; k < 3; k++) {
-    var fx = (k - 1) * .062;
-    c.tube(head, [[fx * .82, .142, .110 - Math.abs(k - 1) * .02],
-      [fx * 1.10, .222, -.015], [fx * 1.16, .09, -.162], [fx * 1.04, -.07, -.180]],
-      .018, .010, k % 2 ? m2 : m, 10);
-  }
-  // wavy locks down sides/back, two-tone
-  var n = o.locks != null ? o.locks : 7, len = o.len || .42;
+  var mVC = c.mat(color, { rough: .9, tex: 'hair', vc: 1, side: 1 });
+  var m2 = c.mat(shadeColor(color, 1.30), { rough: .9, tex: 'hair' });   // sun-lit strand tone
+  var m3 = c.mat(shadeColor(color, .80), { rough: .92, tex: 'hair' });   // shadow tone
+  var cap = new c.T.Mesh(hairShellGeometry(c.T), mVC);
+  cap.scale.set(.145, .226, .174); cap.position.set(0, .020, -.010);
+  cap.castShadow = true; cap.receiveShadow = true; head.add(cap);
+  // locks swept back FROM the centre parting over the crown (no centre lock)
+  [-.098, -.052, -.018, .018, .052, .098].forEach(function (fx, k) {
+    var afx = Math.abs(fx), sd2 = fx < 0 ? -1 : 1;
+    c.tube(head, [[fx * .35, .142 - afx * .18, .108 - afx * .26],
+      [fx * 1.05, .192 - afx * .16, .014], [fx * 1.16, .148, -.112],
+      [fx * 1.10, .020, -.168]], .018, .009, k % 2 ? m2 : m, 12).castShadow = false;
+  });
+  // falling locks at sides + back (never a back-only curtain): distributed
+  // around both sides, side locks shorter, back locks longest, wavy tips
+  var n = (o.locks != null ? o.locks : 7) + 5, len = o.len || .42;
   for (var i = 0; i < n; i++) {
-    var a = Math.PI * (0.24 + 0.52 * (n === 1 ? .5 : i / (n - 1)));
-    var x = Math.cos(a) * .160, z = -Math.sin(a) * .152 + .004;
-    var L = len * (0.82 + c.rng() * .36), wig = (i % 2 ? 1 : -1) * .022;
-    var lock = c.tube(head, [[x, .11, z], [x * 1.14 + wig, -.10, z - .028],
-      [x * 1.06 - wig, -.10 - L * .55, z - .045], [x * 1.10 + wig * .6, -.12 - L, z - .055]],
-      .043, .010, i % 3 === 0 ? m2 : (i % 3 === 1 ? m : m3), 12);
-    c.sway(lock, 'x', .028, 1.6, i * .8);
+    var t = n === 1 ? .5 : i / (n - 1);
+    var th = t < .5 ? -2.95 + (t * 2) * 2.0 : .95 + ((t - .5) * 2) * 2.0; // skip the face
+    var sth = Math.sin(th), cth = Math.cos(th);
+    var x = sth * .136, z = cth * .156 - .010, y0 = .135 - Math.abs(th) * .030;
+    var L = len * (.68 + .42 * sstep(.8, 3.0, Math.abs(th))) * (0.72 + c.rng() * .58);
+    var wig = (i % 2 ? 1 : -1) * .046;
+    var lock = c.tube(head, [[x, y0, z],
+      [x * (1.10 + (i % 3) * .05) + cth * wig, y0 - .14, z - .008 - sth * wig],
+      [x * 1.04 - cth * wig, y0 - .15 - L * .55, z - .016 + sth * wig],
+      [x * 1.10 + cth * wig * .7, y0 - .17 - L, z - .024 - sth * wig * .7]],
+      .039, .009, i % 3 === 0 ? m3 : (i % 2 ? m2 : m), 12);
+    lock.castShadow = false; c.sway(lock, 'x', .020, 1.6, i * .8);
   }
+  [-1, 1].forEach(function (sd) { // temple wisps bridging hairline -> sideburn
+    c.tube(head, [[sd * .108, .105, .082], [sd * .136, .010, .048], [sd * .134, -.095, .034]],
+      .027, .014, m3, 10);
+  });
   if (o.ponytail) {
-    var pt = c.tube(head, [[0, .17, -.15], [.035, -.04, -.30], [-.015, -.30, -.35], [.02, -.52, -.32]],
+    var pt = c.tube(head, [[0, .185, -.145], [.035, -.03, -.295], [-.015, -.30, -.345], [.02, -.52, -.315]],
       .052, .013, m, 16);
-    c.tube(head, [[.03, .15, -.16], [.07, -.08, -.29], [.04, -.40, -.31]], .026, .008, m2, 12);
+    c.tube(head, [[.03, .165, -.155], [.07, -.07, -.285], [.04, -.40, -.305]], .026, .008, m2, 12);
     c.sway(pt, 'x', .055, 1.9, 1);
   }
-  if (o.bun) { c.ell(head, m, 0, .205, -.125, .082, .076, .082);
-    c.m(head, c.g.torThin, m2, 0, .205, -.125, .07, .07, .07, .5, .4); }
+  if (o.bun) { c.ell(head, m, 0, .215, -.118, .080, .074, .080);
+    c.m(head, c.g.torThin, m2, 0, .215, -.118, .068, .068, .068, .5, .4); }
   return cap;
 }
+// Beard: ONE volumetric tapered mass wrapping jaw + chin (top edge follows
+// the jawline up to the sideburns, no skin gap under the mouth), faint
+// strand relief in its surface, solid core filling the shell, and a thick
+// moustache in front of it that mostly covers the upper lip. No separate
+// lock tubes / curtain strips.
 function beard(c, head, color, len, wide) {
   var m = c.mat(color, { rough: .92, tex: 'hair' });
-  var mVC = c.mat(color, { rough: .92, tex: 'hair', vc: 1, side: 1 });
-  var m2 = c.mat(shadeColor(color, 1.3), { rough: .92, tex: 'hair' });
-  var m3 = c.mat(shadeColor(color, .7), { rough: .94, tex: 'hair' });
-  // sculpted beard mass: wraps jaw, strand-ridged, ragged pointed hem, mouth clear
-  var b = c.sculpt(head, mVC, function (u, v) { // v 0 top edge -> 1 tip
-    var th = -2.25 + u * 4.5;                    // 0 = front centre
-    var yTop = -.168 + Math.abs(th) * .052;      // rises at sideburns
-    var y = yTop - v * (len * (1 - Math.abs(th) / 3.4));
-    var r = (.117 + .027 * Math.sin(Math.min(1, v * 1.25) * Math.PI * .72)) * (wide || 1);
-    r *= 1 - sstep(.72, 1, v) * .58;             // taper to soft point
-    r += .005 * Math.sin(th * 21 + v * 3) + .0025 * Math.sin(th * 37 - v * 5); // strand ridges
-    y += sstep(.8, 1, v) * .018 * Math.sin(th * 8.5);                            // ragged hem
-    var shade = Math.min(1.06, Math.max(.78, 1 + Math.sin(th * 21 + v * 3) * .085 - v * .06));
-    return [Math.sin(th) * r, y, Math.cos(th) * r * .92 + .018, shade, shade, shade * 1.01];
-  }, 36, 14, false);
-  [-1, 1].forEach(function (sd) { // moustache sweeping over lip corners
-    c.tube(head, [[sd * .010, -.136, .148], [sd * .048, -.146, .144], [sd * .082, -.172, .120]],
-      .019, .009, m, 10);
-    c.tube(head, [[sd * .138, .03, -.01], [sd * .162, -.20, .005], [sd * .148, -.40, .03]],
-      .037, .012, m3, 10);                        // sideburn fall
+  var mVC = c.mat(shadeColor(color, .94), { rough: .92, tex: 'hair', vc: 1, side: 1 });
+  var m2 = c.mat(shadeColor(color, 1.18), { rough: .92, tex: 'hair' });
+  var m3 = c.mat(shadeColor(color, .90), { rough: .94, tex: 'hair' });
+  wide = wide || 1;
+  function beardPoint(th, v) {
+    var ath = Math.abs(th);
+    var yTop = -.150 + .165 * sstep(.35, 1.8, ath) + .022 * sstep(1.7, 2.55, ath);
+    var lenTh = len * (1 - .58 * sstep(.85, 2.55, ath));
+    var y = yTop - v * lenTh
+      - sstep(.55, 1, v) * .002 * (.5 + .5 * Math.sin(th * 3 + 1.7)) * (1 - sstep(1.6, 2.5, ath));
+    var rx = (.108 + .022 * Math.sin(Math.min(1, v * 1.18) * Math.PI * .62)) * wide;
+    rx *= 1 - .42 * sstep(.25, .80, v) - .30 * sstep(.80, 1, v); // taper to a soft point
+    // ONE volumetric mass: only faint strand relief in the surface itself --
+    // no separate lock tubes / curtain strips, no black gaps between them
+    var strand = Math.sin(th * 24 - v * 8 + Math.sin(th * 6) * 1.6);
+    var r = rx + .0032 * strand
+      + .0055 * Math.sin(th * 7 + 1.2 + v * 2.5) * sstep(.08, .6, v);   // broad clump undulation
+    var shade = Math.min(1.04, Math.max(.87, .95 + .045 * strand + .035 * Math.sin(th * 7 + 1.2 + v * 2.5) - v * .04 - .04 * (1 - sstep(0, .22, v))));
+    var bulge = .020 * Math.pow(Math.max(0, Math.cos(th)), 2) *
+      Math.sin(Math.min(1, v * 1.25) * Math.PI * .60);          // volumetric front mass
+    return [Math.sin(th) * r * .97, y, Math.cos(th) * r * 1.08 + .014 + bulge, shade];
+  }
+  // solid core filling the shell right up behind its surface: the beard is
+  // a single tapered volume behind the moustache, never a hollow curtain
+  c.ell(head, m3, 0, -.195, .020, .108 * wide, .135, .095);
+  c.ell(head, m3, 0, -.195 - len * .36, .025, .092 * wide, len * .36, .088);
+  c.ell(head, m3, 0, -.195 - len * .68, .020, .056 * wide, len * .28, .060);
+  var b = c.sculpt(head, mVC, function (u, v) {
+    var q = beardPoint(-2.55 + u * 5.1, v);
+    return [q[0], q[1], q[2], q[3], q[3], q[3] * 1.01];
+  }, 48, 14, false);
+  c.tube(head, [[-.026, -.144, .146], [0, -.148, .150], [.026, -.144, .146]],
+    .022, .022, m, 8).castShadow = false;   // centre bridge over the mouth
+  [-1, 1].forEach(function (sd) {
+    // moustache: overlapping drooping masses covering the upper lip,
+    // sweeping down at the corners into the beard (mouth line peeks below)
+    c.tube(head, [[sd * .004, -.138, .146], [sd * .030, -.145, .150],
+      [sd * .058, -.164, .140], [sd * .082, -.208, .112]], .029, .020, m3, 10).castShadow = false;
+    c.tube(head, [[sd * .010, -.131, .144], [sd * .038, -.139, .146],
+      [sd * .066, -.166, .130]], .015, .011, m3, 8).castShadow = false;
+    // sideburn fall connecting hair to beard along the jaw angle
+    c.tube(head, [[sd * .122, .080, -.012], [sd * .138, -.028, .012],
+      [sd * .131, -.140, .040]], .038, .026, m3, 10).castShadow = false;
   });
-  c.sway(b, 'x', .02, 1.5, .5);
+  c.sway(b, 'x', .016, 1.5, .5);
   return b;
 }
 // Corinthian/Greek helmet with crest; returns group attached to head
@@ -590,18 +735,18 @@ function helmet(c, head, o) {
   o = o || {};
   var metal = c.mat(o.color || 0xb08a3e, { rough: .32, metal: .86, tex: 'metal' });
   var trim = c.mat(shadeColor(o.color || 0xb08a3e, 1.3), { rough: .26, metal: .9, tex: 'metal' });
-  var g = c.grp(head, 0, .045, -.01);
+  var g = c.grp(head, 0, .068, -.01);
   c.m(g, geo(c.T, 'dome', function () { return new c.T.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * .60); }),
-    metal, 0, .012, 0, .184, .216, .198);
-  c.ell(g, metal, 0, -.095, -.078, .172, .168, .128);                 // back/side skirt of helm
+    metal, 0, .012, 0, .166, .202, .182);
+  c.ell(g, metal, 0, -.095, -.072, .156, .160, .118);                 // back/side skirt of helm
   [-1, 1].forEach(function (sd) {                                     // cheek guards + trim
-    c.ell(g, metal, sd * .122, -.165, .082, .054, .128, .082, .1, sd * .25, sd * .08);
-    c.ell(g, trim, sd * .122, -.278, .088, .050, .018, .076, .1, sd * .25, sd * .08);
-    c.m(g, c.g.sphS, trim, sd * .168, -.02, .055, .016, .016, .016);  // rivet
+    c.ell(g, metal, sd * .111, -.165, .076, .050, .124, .078, .1, sd * .25, sd * .08);
+    c.ell(g, trim, sd * .111, -.274, .082, .046, .018, .072, .1, sd * .25, sd * .08);
+    c.m(g, c.g.sphS, trim, sd * .152, -.02, .050, .015, .015, .015);  // rivet
   });
-  c.m(g, c.g.box, metal, 0, -.125, .163, .042, .195, .028, .06);      // nose guard
-  c.m(g, c.g.tor, trim, 0, -.048, 0, .180, .180, .180, Math.PI / 2);  // brow band
-  c.m(g, c.g.torThin, trim, 0, .085, 0, .172, .172, .172, Math.PI / 2); // crown band
+  c.m(g, c.g.box, metal, 0, -.125, .150, .038, .190, .026, .06);      // nose guard
+  c.m(g, c.g.tor, trim, 0, -.048, 0, .164, .164, .164, Math.PI / 2);  // brow band
+  c.m(g, c.g.torThin, trim, 0, .085, 0, .157, .157, .157, Math.PI / 2); // crown band
   if (o.crest !== false) {
     var cm = c.mat(o.crestColor || 0x7a3b22, { rough: .92, tex: 'hair' });
     var cm2 = c.mat(shadeColor(o.crestColor || 0x7a3b22, 1.35), { rough: .92, tex: 'hair' });
@@ -620,7 +765,7 @@ function helmet(c, head, o) {
 // side: +1 right / -1 left (thumb toward midline). grip 0 open .. 1 fist.
 function hand(c, skinHex, side, grip) {
   var g = c.grp(null, 0, 0, 0);
-  var m = c.mat(skinHex || SKIN.tan, { rough: .52, tex: 'skin' });
+  var m = c.mat(skinHex || SKIN.tan, { rough: .67, tex: 'skin' });
   grip = grip != null ? grip : .35;
   c.ell(g, m, 0, -.042, 0, .044, .062, .027);                          // palm
   c.ell(g, m, -side * .030, -.055, .012, .026, .042, .024, 0, 0, side * .35); // thumb mound
@@ -643,7 +788,7 @@ function hand(c, skinHex, side, grip) {
 // Origin at ankle, toes +Z, sole at y~-0.09.
 function foot(c, skinHex, side, sandals) {
   var g = c.grp(null, 0, 0, 0);
-  var m = c.mat(skinHex || SKIN.tan, { rough: .55, tex: 'skin' });
+  var m = c.mat(skinHex || SKIN.tan, { rough: .68, tex: 'skin' });
   c.ell(g, m, 0, -.052, -.028, .040, .038, .052);                      // heel/ankle
   c.ell(g, m, 0, -.068, .045, .046, .030, .095);                       // arch + forefoot
   var toeL = [.040, .034, .030, .026, .021];
@@ -663,22 +808,29 @@ function foot(c, skinHex, side, sandals) {
   }
   return g;
 }
-// Diagonal draped cloth ribbon across the torso front (himation / sash),
-// following the chest curve with fold ridges. From shoulder to opposite hip.
+// Diagonal draped cloth ribbon across the torso front (himation / sash):
+// wraps over the shoulder, follows the chest curve, deep lengthwise folds
+// with cross-wrinkles, curled edges, and tucks into the waist roll.
 function drape(c, torso, color, dir, tw) {
   var m = c.mat(color, { rough: .86, tex: 'cloth', vc: 1, side: 1 });
   var bulkF = tw / .215;
   var mesh = c.sculpt(torso, m, function (u, v) { // v: shoulder -> opposite hip
-    var thC = dir * (-.82 + v * 1.72), yC = .555 - v * .53;
-    var wdt = (.105 + v * .045) * (.30 + .70 * Math.sin(Math.min(1, v * 1.18) * Math.PI * .62)), du = (u - .5) * 2;
-    var th = thC + du * wdt * 1.55, y = yC + du * wdt * .72 * dir;
-    var rx = (.148 + .068 * Math.sin(Math.min(1, Math.max(0, (y + .08) / .68)) * Math.PI * .82)) * bulkF + .016;
-    var rz = rx * .665;
-    var fold = Math.sin(u * Math.PI * 6 + v * 3.5) * .0055;
-    var rr = 1 + fold;
-    var shade = Math.min(1.06, Math.max(.78, 1 + fold * 16));
-    return [Math.sin(th) * rx * rr, y, Math.cos(th) * rz * rr + .006, shade, shade * .995, shade * .99];
-  }, 22, 30, false);
+    var thC = dir * (-.95 + v * 1.78), yC = .575 - v * .462;
+    var wdt = (.056 + v * .024) * (.72 + .28 * Math.sin(Math.min(1, v * 1.15) * Math.PI * .60));
+    var du = (u - .5) * 2;
+    var th = thC + du * wdt * 1.5, y = yC + du * wdt * .70 * dir;
+    var rx = (.150 + .066 * Math.sin(Math.min(1, Math.max(0, (y + .08) / .68)) * Math.PI * .82)) * bulkF + .013;
+    var rz = rx * .68;
+    // folds running along the sash + softer cross-wrinkles; edges curl out
+    var fold = Math.sin(u * Math.PI * 7 + v * 4.2) * .0075
+             + Math.sin(u * Math.PI * 13 - v * 7.0) * .0045
+             + Math.sin(v * Math.PI * 9 + u * 3.0) * .0035;
+    var curl = Math.pow(Math.abs(du), 3) * .009;
+    var rr = 1 + fold + curl;
+    var shade = Math.min(1.06, Math.max(.72, 1 + fold * 10 + curl * 2.2));
+    return [Math.sin(th) * rx * rr, y + curl * .35, Math.cos(th) * rz * rr + .008,
+            shade, shade * .995, shade * .99];
+  }, 26, 34, false);
   return mesh;
 }
 // Humanoid body. o: {skin, cloth, cloth2, armor, female, bulk, muscle, robe,
@@ -691,8 +843,8 @@ function humanoid(c, o) {
   var bulk = o.bulk || 1, female = !!o.female;
   var muscle = o.muscle != null ? o.muscle : Math.min(1, Math.max(.18, (bulk - .82) / .5));
   var skinHex = o.skin || SKIN.tan;
-  var skinM = c.mat(skinHex, { rough: .52, tex: 'skin' });
-  var skinVC = c.mat(skinHex, { rough: .52, tex: 'skin', vc: 1 });
+  var skinM = c.mat(skinHex, { rough: .67, tex: 'skin' });
+  var skinVC = c.mat(skinHex, { rough: .67, tex: 'skin', vc: 1 });
   var clothM = c.mat(o.cloth || 0x8a6a4a, { rough: .87, tex: 'cloth', side: 1 });
   var clothVC = c.mat(o.cloth || 0x8a6a4a, { rough: .87, tex: 'cloth', vc: 1, side: 1 });
   var cloth2M = c.mat(o.cloth2 || o.cloth || 0x6a4a30, { rough: .87, tex: 'cloth', side: 1 });
@@ -709,8 +861,15 @@ function humanoid(c, o) {
       var skirtR = new c.T.Mesh(robeGeometry(c.T, .99, .190, .44), clothVC);
       skirtR.castShadow = true; skirtR.receiveShadow = true; root.add(skirtR);
       c.sway(skirtR, 'x', .012, 1.5, 0);
-      // rolled waist fold where cloth wraps
-      c.m(root, c.g.tor, clothM, 0, .982, 0, .194, .162, .52, Math.PI / 2);
+      // folded waistband where the cloth wraps: slim band, vertical fold
+      // ridges + valley shading, following the skirt profile (no fat roll)
+      c.sculpt(root, clothVC, function (u, v) { // v 0 bottom -> 1 top
+        var a = -Math.PI / 2 + u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        var fold = Math.sin(a * 13 + v * 1.6) * .006 + Math.sin(a * 23 - v * 2.4) * .003;
+        var r = .188 + Math.sin(v * Math.PI) * .014 + fold;
+        var shade = Math.min(1.06, Math.max(.70, 1 + fold * 15 - (1 - v) * .10));
+        return [ca * r, .945 + v * .075, sa * r * .84, shade, shade * .995, shade * .99];
+      }, 44, 8, true);
     }
     [-1, 1].forEach(function (sd) { // feet peek from under the hem
       var ft = foot(c, skinHex, sd, o.sandals !== false);
@@ -760,6 +919,10 @@ function humanoid(c, o) {
       c.m(torso, c.g.sphS, trimM, sd * tw * .52, .475, tw * .60, .020, .020, .014); // chest studs
     });
   }
+  if (o.bareChest && !female) [-1, 1].forEach(function (sd) {
+    c.m(torso, c.g.sphS, c.mat(shadeColor(skinHex, .74), { rough: .7, tex: 'skin' }),
+      sd * .100 * bulk, .408, .162 * bulk, .0095, .0095, .006);
+  });
   if (robeStyle === 'himation' && !o.armor)
     drape(c, torso, o.drapeColor || o.cloth || 0x8a6a4a, o.sashDir || 1, tw);
   else if (o.sash) drape(c, torso, o.sash, o.sashDir || 1, tw);
@@ -798,46 +961,69 @@ function humanoid(c, o) {
     c.sway(cape, 'x', .035, 1.7, .7);
     c.parts.cape = cape;
   }
-  // ---- arms: deltoid + sculpted upper arm / forearm + fingered hand ----
+  // ---- arms: trapezius/deltoid blend into torso, sculpted muscle-belly
+  //      upper arm / forearm with overlapping joints (no ball shoulders,
+  //      no cylinder seams at elbow or wrist) ----
   function arm(side, pose) {
-    var sh = c.grp(torso, side * (tw + .028), .505, 0);
+    var sh = c.grp(torso, side * (tw - .018), .512, 0);
     var deltM = o.sleeves ? clothM : skinM;
-    var dS = .064 * (.72 + .28 * bulk);
-    c.ell(sh, deltM, side * -.008, -.038, 0, dS, dS * 1.58, dS); // deltoid, elongated into arm
+    var dS = .073 * (.74 + .26 * bulk);
+    // deltoid cap stays with the torso as the shoulder root; the arm
+    // rotates inside it, so a raised arm keeps a connected shoulder.
+    // Elongated + medial so it melts into trap above and pec in front --
+    // a shoulder mass, not a ball stuck on the ribcage.
+    var delt = c.ell(torso, deltM, side * (tw - .034), .512, 0, dS, dS * 1.52, dS * 1.02, 0, 0, side * .20);
+    delt.receiveShadow = false;
+    var pecFan = c.ell(torso, deltM, side * (tw - .082), .458, .072 * bulk,
+      .052 * bulk, .074, .044 * bulk, 0, side * -.25, side * .38);   // pec->deltoid fan
+    pecFan.receiveShadow = false;
     if (o.pauldron || o.armor) { // layered pauldron shells
       var pm3 = c.mat(o.pauldron || o.armor, { rough: .3, metal: .87, tex: 'metal' });
       for (var li = 0; li < 3; li++)
-        c.ell(sh, pm3, side * (.022 + li * .012), .052 - li * .052, 0,
-          .108 - li * .010, .058, .108 - li * .010, 0, 0, side * li * .16);
+        c.ell(sh, pm3, side * (.040 + li * .014), .058 - li * .054, 0,
+          .110 - li * .010, .058, .110 - li * .010, 0, 0, side * li * .16);
     }
     var upperM = o.sleeves ? c.mat(o.cloth || 0x8a6a4a, { rough: .87, tex: 'cloth', vc: 1 }) : skinVC;
-    c.limb(sh, 'upperArm', 0, .035, 0, side * .032, -.330, .012, upperM, bulk);
-    if (o.sleeves) c.m(sh, c.g.tor, cloth2M, side * .030, -.285, .012, .052 * bulk, .052 * bulk, .052 * bulk, Math.PI / 2.1);
-    var el = c.grp(sh, side * .032, -.298, .012);
-    c.limb(el, 'forearm', 0, 0, 0, 0, -.275, .012, skinVC, bulk);
+    // upper arm ends just past the elbow joint -- a long overshoot pokes out
+    // of the forearm silhouette as a protruding egg when the elbow bends
+    c.limb(sh, 'upperArm', side * -.020, .095, 0, side * .036, -.360, .012, upperM, bulk);
+    if (o.sleeves) c.m(sh, c.g.tor, cloth2M, side * .032, -.278, .012, .054 * bulk, .054 * bulk, .054 * bulk, Math.PI / 2.1);
+    var el = c.grp(sh, side * .034, -.306, .012);
+    // no joint ball/egg: both segment ends taper (limbGeometry profiles)
+    // and bury deep inside the neighbouring segment, flush with the arm
+    c.limb(el, 'forearm', 0, .070, .002, 0, -.272, .012, skinVC, bulk);
     if (o.bracers) {
       var bm = c.mat(o.bracers, { rough: .45, metal: .55, tex: 'leather' });
-      c.seg(el, 0, -.085, .004, 0, -.245, .010, .058 * bulk, .047 * bulk, bm);
+      c.seg(el, 0, -.078, .005, 0, -.240, .010, .060 * bulk, .048 * bulk, bm);
       c.m(el, c.g.torThin, c.mat(shadeColor(o.bracers, 1.35), { rough: .35, metal: .7, tex: 'metal' }),
-        0, -.095, .004, .058 * bulk, .058 * bulk, .058 * bulk, Math.PI / 2);
+        0, -.088, .005, .060 * bulk, .060 * bulk, .060 * bulk, Math.PI / 2);
       c.m(el, c.g.torThin, c.mat(shadeColor(o.bracers, 1.35), { rough: .35, metal: .7, tex: 'metal' }),
-        0, -.235, .010, .048 * bulk, .048 * bulk, .048 * bulk, Math.PI / 2);
+        0, -.230, .010, .049 * bulk, .049 * bulk, .049 * bulk, Math.PI / 2);
     }
-    var hd = hand(c, skinHex, side, o.grip); hd.position.set(0, -.292, .014); el.add(hd);
+    var hd = hand(c, skinHex, side, o.grip); hd.position.set(0, -.280, .014); el.add(hd);
     pose = pose || [.22, -.12, -.35];
     sh.rotation.set(pose[1], 0, side * pose[0]);
     el.rotation.x = pose[2];
     return { sh: sh, el: el, hd: hd };
   }
+  // armpit / lat bridge + acromion shelf stay with the torso, filling the
+  // shoulder root whatever the arm pose (raised arm included)
+  [-1, 1].forEach(function (sd) {
+    var bridgeM = o.sleeves ? clothM : (o.armor ? c.mat(o.armor, { rough: .3, metal: .87, tex: 'metal' }) : skinM);
+    var bridge = c.ell(torso, bridgeM, sd * (tw - .072), .438, -.006, .052 * bulk, .138, .078, 0, 0, sd * .14);
+    bridge.receiveShadow = false;
+  });
   var pose = o.pose || {};
   var armL = arm(-1, pose.armL), armR = arm(1, pose.armR);
-  // neck + trapezius slopes + sternocleidomastoid ridges
-  c.seg(torso, 0, .54, 0, 0, .695, .012, .060 * bulk, .052, skinM);
+  // neck: tapered tube (not a cylinder peg) + trapezius slopes running
+  // from neck to acromion + sternocleidomastoid ridges to the sternum
+  c.tube(torso, [[0, .520, -.006], [0, .610, .002], [0, .700, .012]], .064 * bulk, .050, skinM, 10);
   [-1, 1].forEach(function (sd) {
-    c.ell(torso, o.bareChest || o.armor ? skinM : clothM, sd * tw * .52, .575, -.018,
-      tw * .52, .052, .085, 0, 0, sd * -.38);                            // trap slope
-    c.tube(torso, [[sd * .052, .685, .028], [sd * .038, .60, .062], [sd * .014, .545, .082]],
-      .013, .010, skinM, 8);                                             // SCM ridge
+    var trap = c.ell(torso, o.bareChest || o.armor ? skinM : clothM, sd * tw * .50, .590, -.014,
+      tw * .64, .070, .102, 0, 0, sd * -.36);                            // trap slope neck->shoulder
+    trap.receiveShadow = false;
+    c.tube(torso, [[sd * .050, .690, .030], [sd * .040, .605, .064], [sd * .015, .548, .086]],
+      .016, .012, skinM, 8);                                             // SCM ridge
   });
   var head = humanHead(c, { skin: skinHex, female: female, eyeColor: o.eyeColor,
     eyeGlow: o.eyeGlow, browColor: o.hairColor || o.browColor, lips: o.lips });
@@ -1463,21 +1649,21 @@ BUILDERS['zeus'] = function (c) {
     cloth: 0xb98a44, drapeColor: 0xc39a4e, cloth2: 0x2e5e8e, robe: true, cape: 0x2e5e8e,
     bulk: 1.24, hairColor: 0x8f8a82, eyeColor: 0x6a4a22, grip: .8,
     pose: { armL: [.45, -.35, -.5], armR: [2.75, -.25, -.30] } })); // arm raised to sky
-  hairCap(c, h.head, 0x9d978e, { locks: 8, len: .38 });
+  hairCap(c, h.head, 0x9d978e, { locks: 10, len: .38 });
   beard(c, h.head, 0xa8a29a, .46, .98);
   for (var i = 0; i < 11; i++) { // laurel wreath: paired green-gold leaves
     var a = (i / 10 - .5) * 2.3;
     [-1, 1].forEach(function (sd) {
       c.ell(h.head, c.mat(sd < 0 ? 0x6e7a3a : 0x8a9448, { rough: .5, metal: .3, tex: 'feather' }),
-        Math.sin(a) * .158 + sd * .018, .185 - Math.abs(i - 5) * .010,
-        Math.cos(a) * .095 - .015, .012, .034, .007, -1.0, a, -a * .9 + sd * .45);
+        Math.sin(a) * .150 + sd * .016, .178 - Math.abs(i - 5) * .012,
+        Math.cos(a) * .118 - .008, .012, .034, .007, -1.0, a, -a * .9 + sd * .45);
     });
   }
   // gold brooch pinning the blue cloak at his left shoulder (card art)
   c.m(h.torso, c.g.sphS, c.mat(0xd8a84a, { rough: .28, metal: .9, tex: 'metal' }),
-    -.19, .555, .105, .030, .030, .018);
+    -.205, .548, .128, .030, .030, .018);
   c.m(h.torso, c.g.sphS, c.mat(0x8a5a1e, { rough: .35, metal: .8, tex: 'metal' }),
-    -.19, .555, .122, .014, .014, .009);
+    -.205, .548, .145, .014, .014, .009);
   var bolt = lightningBolt(c, { h: .95, color: 0xfff2b8 });
   bolt.position.set(0, .32, .05); bolt.rotation.z = -.5; h.armR.hd.add(bolt);
   var bolt2 = lightningBolt(c, { h: .5, color: 0xffe9a8 });       // lesser bolt, left hand

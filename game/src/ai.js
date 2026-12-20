@@ -50,9 +50,13 @@ function bestSlot(state,side,pers,slug){
     let sc=laneScore(state,side,f.lane,pers);
     const c=C[slug];
     if(c.fx==='esBonus'&&f.lane===1) sc+=2;
-    if((c.fx==='zeusLane'||c.fx==='freezeLane'||c.fx==='nagaBlast') )
+    if(['zeusLane','freezeLane','nagaBlast','raijinDrums','garudaWind','quetzalWind',
+        'odinRavens','susanooStorm','poisonLane','griffin','freeze1','lokiSwap'].includes(c.fx))
       sc+=E.units(state,1-side).filter(u=>u.lane===f.lane).length*3;
-    if(c.fx==='healCrystal') sc+=(30-state.sides[side].crystals[f.lane])*0.2;
+    if(c.fx==='healCrystal'||c.fx==='flyingHeal') sc+=(30-state.sides[side].crystals[f.lane])*0.2;
+    if(c.fx==='healLane'||c.fx==='freyaBless')
+      sc+=E.units(state,side).filter(u=>u.lane===f.lane&&u.hp<u.maxHp).length*2;
+    if(E.isFlying({slug})&&f.lane===2) sc+=0.5;
     if(sc>bestSc){bestSc=sc;best=f;}
   }
   return best;
@@ -68,15 +72,39 @@ function spellTarget(state,side,slug,pers){
     const t=killable||cand.sort((a,b)=>prio(b)-prio(a))[0];
     return {uid:t.uid};
   }
-  if(c.fx==='spellWave'||c.fx==='spellFog'){
+  if(c.fx==='spellWave'||c.fx==='spellFog'||c.fx==='spellMonsoon'){
     let best=0,bestSc=-1;
     for(let l=0;l<3;l++){
       const us=E.units(state,foe).filter(u=>u.lane===l);
       let sc=us.reduce((a,u)=>a+Math.min(2,u.hp)+E.effAtk(state,u)*0.4,0);
       if(c.fx==='spellFog'&&us.some(u=>u.fusionOf)) sc+=20; // split the fusion!
+      if(c.fx==='spellMonsoon') sc=sc*0.6+(30-Math.min(...state.sides[side].crystals))*0.15;
       if(sc>bestSc){bestSc=sc;best=l;}
     }
     return {lane:best,score:bestSc};
+  }
+  if(c.fx==='freeze1'){ // Badai Musim Dingin: bekukan yang terkuat
+    const cand=E.units(state,foe).filter(u=>!E.spellImmune(state,u))
+      .sort((a,b)=>(E.effAtk(state,b)+b.hp)-(E.effAtk(state,a)+a.hp))[0];
+    return cand?{uid:cand.uid,score:E.effAtk(state,cand)+2}:{lane:0,score:0.5};
+  }
+  if(c.fx==='spellBifrost'){ // pindah unit terkuat ke jalur tanpa penjaga
+    const mine=E.units(state,side).slice().sort((a,b)=>E.effAtk(state,b)-E.effAtk(state,a));
+    for(const u of mine){
+      const dest=E.freeSlots(state,side).filter(f=>f.lane!==u.lane)
+        .sort((a,b)=>laneThreat(state,side,a.lane)-laneThreat(state,side,b.lane))[0];
+      if(dest) return {uid:u.uid,lane:dest.lane,slot:dest.slot,
+        score:3+E.effAtk(state,u)*0.5+(laneThreat(state,side,dest.lane)===0?3:0)};
+    }
+    return mine.length?{score:-99,invalid:true}:{score:1}; // ada unit tapi tak ada slot tujuan: jangan mainkan; tanpa unit: tarik kartu
+  }
+  if(c.fx==='spellPeach'){
+    const hurt=E.units(state,side).slice().sort((a,b)=>(a.hp-a.maxHp)-(b.hp-b.maxHp))[0];
+    return hurt?{uid:hurt.uid,score:2+Math.min(3,hurt.maxHp-hurt.hp)*1.2}:{score:1};
+  }
+  if(c.fx==='poseidonWave'){ // Letusan Vulkanik
+    const foes=E.units(state,foe);
+    return {score:foes.reduce((a,u)=>a+Math.min(2,u.hp),0)*1.1};
   }
   return {};
 }
@@ -92,6 +120,7 @@ function decide(state,side,profile){
       const mine=laneMine(state,side,l);
       if(mine.length===2){
         const slug=E.previewFusion(state,mine[0],mine[1]);
+        if(!slug) continue; // combined-cost gate: <4 cannot fuse
         const gain=(C[slug].atk+C[slug].hp*0.8) - mine.reduce((a,u)=>a+E.effAtk(state,u)+u.hp*0.8,0);
         const weak=mine.some(u=>u.hp<=2);
         const want = pers==='fusion' ? (gain>-4||weak)
@@ -114,6 +143,7 @@ function decide(state,side,profile){
       options.push({kind:'play',handIdx:i,target:{},score:5+ (pers==='trickster'?3:0),slug});
     } else { // spell
       const t=spellTarget(state,side,slug,pers);
+      if(t.invalid) return;
       let sc=2;
       if(c.fx==='spellBolt'){ const u=t.uid!=null?E.unitById(state,t.uid):null;
         sc=u?(u.hp<=3?9:4):1.5;
@@ -122,8 +152,12 @@ function decide(state,side,profile){
           else if(u&&u.hp>3&&s.energy<4) sc-=2; } }                     // else hold the bolt briefly
       if(c.fx==='spellWave') sc=(t.score||0)*1.2;
       if(c.fx==='spellFog') sc=(t.score||0)*1.1;
+      if(['spellMonsoon','freeze1','spellBifrost','spellPeach','poseidonWave'].includes(c.fx))
+        sc=(t.score||0)*1.1;
       if(sc<3&&pers==='trickster'&&s.energy<6) return; // hold removal
-      options.push({kind:'play',handIdx:i,target:t.uid!=null?{uid:t.uid}:{lane:t.lane},score:sc,slug});
+      const target={}; if(t.uid!=null)target.uid=t.uid;
+      if(t.lane!=null)target.lane=t.lane; if(t.slot!=null)target.slot=t.slot;
+      options.push({kind:'play',handIdx:i,target,score:sc,slug});
     }
   });
   options.sort((a,b)=>b.score-a.score);
@@ -133,19 +167,53 @@ function decide(state,side,profile){
     if(E.rng(state)<(1-q)*0.18 && s.energy<=3) return {kind:'end'};
     return options[0];
   }
-  // 3) Hero power
+  // 3) Move a mobile unit out of a blocked lane into an open one
+  if(!mistake) for(const m of E.legalMoves(state,side)){
+    if(m.kind!=='move') continue;
+    const u=E.unitById(state,m.uid);
+    if(u&&!u.sick&&laneThreat(state,side,u.lane)>0&&laneThreat(state,side,m.lane)===0)
+      return m;
+  }
+  // 4) Hero power (all 13 factions; target chosen from legalMoves so the
+  // action is always legal, scored by board state)
   if(!s.heroUsed&&s.energy>=2){
-    const foe=1-side;
-    if(s.faction==='Olympus'){
-      const cand=E.units(state,foe).filter(u=>!E.spellImmune(state,u)).sort((a,b)=>E.effAtk(state,b)-E.effAtk(state,a))[0];
-      if(cand&&(cand.hp<=3||s.energy>=4||pers==='aggressive')) return {kind:'hero',target:{uid:cand.uid}};
-      if(!cand&&pers==='aggressive') return {kind:'hero',target:{}};
-    } else if(s.faction==='Sea'){
-      if(E.units(state,foe).length>=2||Math.min(...s.crystals.filter(h=>h>0).concat([30]))<=24) return {kind:'hero',target:{}};
-    } else {
+    const foe=1-side, fac=s.faction;
+    const heroMoves=E.legalMoves(state,side).filter(m=>m.kind==='hero');
+    const pick=pred=>heroMoves.find(pred)||heroMoves[0];
+    const foes=E.units(state,foe), mine=E.units(state,side);
+    const hurtCrystal=Math.min(...s.crystals.filter(h=>h>0).concat([30]));
+    if(fac==='Olympus'||fac==='Norse'||fac==='Slavic'){
+      const cand=foes.filter(u=>!E.spellImmune(state,u))
+        .sort((a,b)=>E.effAtk(state,b)-E.effAtk(state,a))[0];
+      const dmg=fac==='Olympus'?3:fac==='Slavic'?2:1;
+      if(cand&&(cand.hp<=dmg||s.energy>=4||pers==='aggressive'||fac!=='Olympus'))
+        return pick(m=>m.target.uid===cand.uid);
+      if(!cand&&(pers==='aggressive'||fac!=='Olympus')) return pick(m=>m.target.uid==null);
+    } else if(fac==='Sea'||fac==='Egyptian'){
+      if(foes.length>=2||hurtCrystal<=24) return heroMoves[0];
+    } else if(fac==='Underworld'){
       const free=E.freeSlots(state,side);
-      if(free.length){ const slot=bestSlot(state,side,pers,'roh-pengembara'); return {kind:'hero',target:slot}; }
-      return {kind:'hero',target:{}};
+      if(free.length){ const slot=bestSlot(state,side,pers,'roh-pengembara');
+        return pick(m=>m.target.lane===slot.lane&&m.target.slot===slot.slot); }
+      return heroMoves[0];
+    } else if(fac==='Japanese'||fac==='Hindu'||fac==='Mesopotamian'){
+      if(hurtCrystal<=26||mine.some(u=>u.hp<u.maxHp)||s.energy>=4) return heroMoves[0];
+    } else if(fac==='Chinese'){
+      if(mine.length) return pick(m=>m.target.uid!=null&&m.target.lane!=null)
+        ||heroMoves[0];
+      return heroMoves[0];
+    } else if(fac==='AztecMaya'){
+      let bl=0,bc=-1; for(let l=0;l<3;l++){const n=mine.filter(u=>u.lane===l).length;
+        if(n>bc){bc=n;bl=l;}}
+      return pick(m=>m.target.lane===bl);
+    } else if(fac==='Celtic'){
+      let bl=0,bc=-1; for(let l=0;l<3;l++){const n=foes.filter(u=>u.lane===l).length;
+        if(n>bc){bc=n;bl=l;}}
+      return pick(m=>m.target.lane===bl);
+    } else if(fac==='Polynesian'){
+      const cand=foes.slice().sort((a,b)=>E.effAtk(state,b)-E.effAtk(state,a))[0];
+      if(cand&&hurtCrystal>18) return pick(m=>m.target.uid===cand.uid);
+      return pick(m=>m.target.uid==null);
     }
   }
   return {kind:'end'};

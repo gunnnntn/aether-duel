@@ -24,6 +24,7 @@ const GOLD=()=>M(0xc9973f,{metal:0.75,rough:0.35}), BRONZE=()=>M(0xa8732f,{metal
  SILVER=()=>M(0xb9c2cc,{metal:0.8,rough:0.3}), IRON=()=>M(0x4a4f58,{metal:0.65,rough:0.5}),
  WOOD=()=>M(0x6b4423,{rough:0.85}), BONE=()=>M(0xe6dcc3,{rough:0.8}), DARK=()=>M(0x23202b,{rough:0.7});
 function mesh(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz){
+  if(Array.isArray(rx)){ rz=rx[2]; ry=rx[1]; rx=rx[0]; } // many callers pass a rot array (was NaN quaternion)
   const m=new T.Mesh(geo,mat); m.position.set(x||0,y||0,z||0);
   m.scale.set(sx??1,sy??1,sz??1); m.rotation.set(rx||0,ry||0,rz||0);
   m.castShadow=true; parent.add(m); return m;
@@ -224,19 +225,20 @@ function shield(p,x,y,z,r,mat,emblem,rot){
 }
 function bow(p,x,y,z,rot){
   const g=new T.Group(); g.position.set(x,y,z); g.rotation.set(rot?rot[0]:0,rot?rot[1]:0,rot?rot[2]:0); p.add(g);
-  const arc=mesh(g,G('bowarc',()=>new T.TorusGeometry(0.62,0.035,8,24,Math.PI*1.15)),WOOD(),0,0,0,1,1,1,[0,0,Math.PI*0.92]);
-  limb(g,M(0xe8e0cc,{rough:0.9}),[-0.28,0.56,0],[-0.28,-0.56,0],0.008); // string
-  limb(g,WOOD(),[-0.28,0,0],[0.55,0,0],0.016);                          // arrow
-  cone(g,SILVER(),0.62,0,0,0.04,0.14,[0,0,-Math.PI/2]);
-  ell(g,M(0xff7a3c,{emissive:0xff5a1c,ei:1.6}),0.5,0,0,0.05,0.05,0.05); // fire tip
+  const arc=mesh(g,G('bowarc2',()=>new T.TorusGeometry(0.8,0.05,8,26,Math.PI*1.15)),M(0x8a5a2b,{rough:0.8}),0,0,0,1,1,1,[0,0,Math.PI*0.92]);
+  limb(g,M(0xf2e8cc,{rough:0.9}),[-0.36,0.72,0],[-0.36,-0.72,0],0.012); // string
+  limb(g,WOOD(),[-0.36,0,0],[0.68,0,0],0.022);                          // arrow
+  cone(g,SILVER(),0.78,0,0,0.055,0.2,[0,0,-Math.PI/2]);
+  ell(g,M(0xff7a3c,{emissive:0xff5a1c,ei:2.0}),0.62,0,0,0.09,0.09,0.09); // fire tip
+  cone(g,M(0xffa63c,{emissive:0xff7a1c,ei:1.6}),0.62,0.14,0,0.06,0.24); // flame lick
   return g;
 }
 function trident(p,x,y,z,len,mat,rot){
   const g=new T.Group(); g.position.set(x,y,z); g.rotation.set(rot?rot[0]:0,rot?rot[1]:0,rot?rot[2]:0); p.add(g);
   limb(g,mat||GOLD(),[0,-len/2,0],[0,len/2,0],0.04);
-  for(const dx of [-0.16,0,0.16]){
-    limb(g,mat||GOLD(),[0,len/2-0.05,0],[dx,len/2+0.28,0],0.03);
-    cone(g,mat||GOLD(),dx,len/2+0.42,0,0.05,0.24);
+  for(const dx of [-0.21,0,0.21]){
+    limb(g,mat||GOLD(),[0,len/2-0.05,0],[dx,len/2+0.3,0],0.035);
+    cone(g,mat||GOLD(),dx,len/2+0.48,0,0.065,0.32);
   }
   ell(g,M(0x3fa7d6,{emissive:0x1c6ea8,ei:0.9}),0,len/2-0.12,0.05,0.07,0.09,0.07);
   return g;
@@ -248,8 +250,8 @@ function lightningBolt(p,x,y,z,scale,rot){
   s.moveTo(0.12,0.7); s.lineTo(-0.22,0.05); s.lineTo(0.02,0.05); s.lineTo(-0.14,-0.7);
   s.lineTo(0.3,0.12); s.lineTo(0.05,0.12); s.lineTo(0.3,0.7); s.closePath();
   const geo=G('bolt',()=>new T.ExtrudeGeometry(s,{depth:0.07,bevelEnabled:false}));
-  mesh(g,geo,M(0xffe98a,{emissive:0xffc93c,ei:2.2,rough:0.3}),0,0,0,1,1,1);
-  ell(g,M(0xfff6c9,{emissive:0xffdf7a,ei:2.4,opacity:0.55}),0,0,0.03,0.3,0.75,0.12);
+  mesh(g,geo,M(0xffd23c,{emissive:0xffa81c,ei:2.0,rough:0.3}),0,0,0,1,1,1);
+  ell(g,M(0xffe98a,{emissive:0xffc93c,ei:1.8,opacity:0.35}),0,0,0.05,0.16,0.5,0.06);
   return g;
 }
 function owl(p,x,y,z,scale,bodyC){
@@ -500,7 +502,7 @@ const BUILDERS={
    spear(m.parts.arms[1],m.parts.handR[0],m.parts.handR[1]+0.5,m.parts.handR[2],2.1);
    shield(m.parts.arms[0],m.parts.handL[0]-0.12,m.parts.handL[1]+0.1,m.parts.handL[2]+0.18,0.46,BRONZE(),0xb03a2e,[0,-0.35,0]); return m; },
  'pemanah-api':()=>{ const m=humanoid({skin:0xc98a5e,hair:0x1e140d,hairStyle:'ponytail',cloth:0x7a4a2b,sash:0xb03a2e,skirt:0x5d3a22,pants:0x4a3421,boots:0x3a2a1a,raiseL:0.55,fwdL:0.55,inwardL:0.1,raiseR:0.5,fwdR:0.1,inwardR:0.35,stride:0.14});
-   bow(m.parts.arms[0],m.parts.handL[0],m.parts.handL[1],m.parts.handL[2]+0.15,[0,0.5,0.1]);
+   bow(m.parts.arms[0],m.parts.handL[0]-0.08,m.parts.handL[1]+0.05,m.parts.handL[2]+0.28,[0,0.12,0.05]);
    limb(m.body,M(0x6b4423,{rough:0.85}),[0.22,1.75,-0.3],[0.34,1.05,-0.36],0.11); // quiver
    for(let i=0;i<3;i++) limb(m.body,WOOD(),[0.2+i*0.06,1.8,-0.3],[0.26+i*0.06,2.05,-0.34],0.016);
    return m; },
@@ -513,8 +515,10 @@ const BUILDERS={
    mesh(bh,torusG(),GOLD(),0,-0.16,0.68,0.14,0.14,0.14); // nose ring
    ell(m.body,M(0x5d3a22,{rough:0.95}),0,1.62,-0.1,0.52,0.3,0.4); // fur shoulders
    const axe=new T.Group(); axe.position.set(m.parts.handR[0],m.parts.handR[1],m.parts.handR[2]); axe.rotation.z=-0.5; m.parts.arms[1].add(axe);
-   limb(axe,WOOD(),[0,-0.4,0],[0,0.55,0],0.045);
-   ell(axe,SILVER(),0.22,0.5,0,0.26,0.34,0.045); ell(axe,SILVER(),-0.05,0.5,0,0.12,0.26,0.045);
+   limb(axe,WOOD(),[0,-0.45,0],[0,0.62,0],0.05);
+   cone(axe,SILVER(),0.3,0.52,0,0.34,0.62,[0,0,-Math.PI/2.15]); // main wedge blade
+   cone(axe,IRON(),-0.2,0.52,0,0.2,0.4,[0,0,Math.PI/2.2]);      // rear spike blade
+   ell(axe,BRONZE(),0,0.52,0,0.1,0.13,0.09);
    return m; },
  'hercules':()=>{ const m=humanoid({skin:0xc98a5e,bulk:true,bare:true,hair:0x2c1a10,beard:0x2c1a10,cloth:0x8a6a45,skirt:0x6b4a2b,pants:0x8a6a45,raiseR:0.85,fwdR:0.2,stride:0.1});
    // lion skin: mane hood + paws over shoulders
@@ -535,9 +539,8 @@ const BUILDERS={
  'phoenix':()=>bird({color:0xb03a1c,belly:0xf2a03c,wing:0xd95a1c,feather:0x8a2a3b,tail:0xe07a2e,tailTip:0xffc93c,crest:0xff8a3c,glow:0xff5a1c,eyeGlow:0xffc93c,beakMat:M(0x6b3a1c,{rough:0.5})}),
  'zeus':()=>{ const m=humanoid({skin:0xd9a077,bulk:true,bare:true,hair:0xe8e2d2,beard:0xe8e2d2,laurel:true,cloth:0xf2e3c2,sash:0xc9973f,skirt:0xe8dcc0,cape:0x2e4a8a,raiseR:1.0,fwdR:0.3,raiseL:0.15,fwdL:0.35,stride:0.1});
    lightningBolt(m.parts.arms[1],m.parts.handR[0],m.parts.handR[1]+0.45,m.parts.handR[2],1.15,[0,0,-0.25]);
-   ell(m.body,M(0xffffff,{rough:0.95,opacity:0.85}),-0.5,0.16,0.2,0.55,0.2,0.45); // cloud base
-   ell(m.body,M(0xffffff,{rough:0.95,opacity:0.85}),0.45,0.13,-0.15,0.5,0.18,0.42);
-   ell(m.body,M(0xf2ede2,{rough:0.95,opacity:0.9}),0,0.2,0.35,0.55,0.2,0.4);
+   for(let i=0;i<7;i++){ const a=i/7*Math.PI*2;
+     ell(m.body,M(i%2?0xdfe6f2:0xc9d4e8,{rough:0.95,opacity:0.8}),Math.cos(a)*0.52,0.12+(i%3)*0.05,Math.sin(a)*0.42,0.34,0.15,0.3); } // cloud puffs
    return m; },
  'petir-olympus':()=>spellBolt(), 'aegis':()=>artefactShield(),
  'nelayan-tombak':()=>{ const m=humanoid({skin:0xb87a4e,hair:0x1e140d,cloth:0x3f6b5a,sash:0xc9a86a,skirt:0x2e4a3f,pants:0x3a4a42,boots:0x2c1a10,raiseR:0.75,fwdR:0.4,stride:0.12});
@@ -568,8 +571,8 @@ const BUILDERS={
  'poseidon':()=>{ const m=humanoid({skin:0xc98a5e,bulk:true,bare:true,hair:0x9ab8c9,beard:0x7a9ab0,crown:true,crownMat:GOLD(),cloth:0x1e4a6b,sash:0x3fa7d6,skirt:0x1e4a6b,cape:0x14384f,raiseR:0.85,fwdR:0.3,stride:0.1});
    trident(m.parts.arms[1],m.parts.handR[0],m.parts.handR[1]+0.5,m.parts.handR[2],2.6,GOLD());
    mesh(m.body,torusG(),M(0x3fa7d6,{rough:0.35,opacity:0.85,emissive:0x1c6ea8,ei:0.5}),0,0.14,0,0.85,0.85,0.85,[Math.PI/2,0,0]); // wave ring
-   ell(m.body,M(0xe8f4ff,{rough:0.9,opacity:0.9}),0.6,0.2,0.4,0.35,0.16,0.3);
-   ell(m.body,M(0xe8f4ff,{rough:0.9,opacity:0.9}),-0.55,0.17,-0.3,0.32,0.14,0.28);
+   for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+0.4;
+     ell(m.body,M(0xbfe0f2,{rough:0.9,opacity:0.85}),Math.cos(a)*0.72,0.16,Math.sin(a)*0.6,0.24,0.11,0.2); } // foam ring
    return m; },
  'gelombang-pasang':()=>spellWave(), 'trisula-poseidon':()=>artefactTrident(),
  'roh-pengembara':()=>ghost(),
@@ -693,13 +696,16 @@ function whirlpool(){
   // toothy mouth ring at top
   const mouth=new T.Group(); mouth.position.set(0,2.05,0); body.add(mouth); parts.head=mouth;
   mesh(mouth,torusG(),M(0x5a3a4a,{rough:0.6}),0,0,0,0.62,0.62,0.62,[Math.PI/2,0,0]);
-  for(let i=0;i<14;i++){ const a=i/14*Math.PI*2;
-    cone(mouth,BONE(),Math.cos(a)*0.58,-0.12,Math.sin(a)*0.58,0.055,0.3,[Math.PI,0,0]); }
+  for(let i=0;i<16;i++){ const a=i/16*Math.PI*2;
+    cone(mouth,BONE(),Math.cos(a)*0.6,-0.16,Math.sin(a)*0.6,0.07,0.42,[Math.PI,0,0]); }
+  // spiral foam streaks wrapping the funnel so it reads as spinning water
+  for(let i=0;i<26;i++){ const t=i/26, a=t*Math.PI*5.2, r=0.32+t*0.95;
+    ell(body,M(0xd8f2ff,{rough:0.85,opacity:0.9}),Math.cos(a)*r,0.25+t*1.75,Math.sin(a)*r,0.16,0.09,0.13,[0,-a,0.5]); }
   ell(mouth,M(0x0d2438,{rough:0.9}),0,-0.05,0,0.5,0.12,0.5);
   const mat=M(0x3f6b7a,{rough:0.6});
   for(let i=0;i<5;i++){ const a=i/5*Math.PI*2+0.4;
     const t=chain(body,mat,[[Math.cos(a)*0.8,0.5,Math.sin(a)*0.8],[Math.cos(a)*1.35,0.8,Math.sin(a)*1.35],
-      [Math.cos(a+0.5)*1.5,1.35,Math.sin(a+0.5)*1.5]],0.13,{suckers:true});
+      [Math.cos(a+0.5)*1.5,1.35,Math.sin(a+0.5)*1.5]],0.17,{suckers:true});
     parts.tails.push(t); }
   parts.chest=body;
   return {group:g,parts,body};
@@ -836,7 +842,7 @@ function charon(){
 function griffin(){
   const g=new T.Group(),parts=baseParts(); const body=new T.Group(); g.add(body); parts.body=body;
   const lion=M(0xc9973f,{rough:0.85}), feather=M(0xe8e2d2,{rough:0.85}), wingM=M(0x8a6a45,{rough:0.85,double:true});
-  ell(body,lion,0,0.95,-0.15,0.46,0.46,0.8); ell(body,feather,0,1.05,0.45,0.42,0.46,0.45);
+  ell(body,lion,0,0.95,-0.15,0.46,0.46,0.8); ell(body,lion,0,1.05,0.45,0.42,0.46,0.45); ell(body,feather,0,1.32,0.62,0.3,0.34,0.3);
   const head=birdHead(body,{x:0,y:1.78,z:0.78,mat:feather,beakMat:M(0xe0a52e,{rough:0.45}),scale:1.15});
   parts.head=head; parts.eyes=head.userData.eyes;
   for(let i=0;i<7;i++){ const a=i/7*Math.PI*2;
@@ -889,6 +895,10 @@ function titan(){
     ell(a,rockD,side*0.32,-1.12,0.36,0.2,0.22,0.2); // fist
     for(let i=0;i<3;i++) ell(a,rock,side*0.32+(i-1)*0.13,-1.3,0.44,0.07,0.13,0.08);
   }
+  for(const side of [-1,1]){ // aether crystal shards on shoulders/back
+    cone(body,M(0x9fd8ff,{emissive:0x3fa7d6,ei:1.1,rough:0.25,flat:true}),side*0.55,2.05,-0.18,0.16,0.62,[0.35,0,-side*0.4]);
+    cone(body,M(0xc39bff,{emissive:0x7a3fd6,ei:1.0,rough:0.25,flat:true}),side*0.3,2.12,-0.34,0.12,0.5,[0.5,0,-side*0.2]);
+  }
   parts.chest=body;
   return {group:g,parts,body};
 }
@@ -913,7 +923,7 @@ function spellWave(){
   ell(body,M(0x5fb8e8,{rough:0.3,opacity:0.8,emissive:0x2e7ab0,ei:0.4}),0,0.45,0.25,1.35,0.5,0.7);
   const foam=M(0xe8f4ff,{rough:0.9});
   for(let i=0;i<12;i++){ const a=i/11*Math.PI*1.2+2.3;
-    ell(body,foam,Math.cos(a)*1.2,1.55+Math.sin(a)*1.1,0.3,0.17,0.15,0.15); }
+    ell(body,foam,Math.cos(a)*1.2,1.55+Math.sin(a)*1.1,0.3,0.3,0.14,0.2,[0,0,a+1.2]); } // elongated crest foam
   for(let i=0;i<8;i++) ell(body,foam,-1.1+i*0.31,0.28+((i*37)%3)*0.09,0.72,0.19,0.13,0.17);
   parts.head=body; parts.chest=body;
   return {group:g,parts,body};
@@ -948,8 +958,8 @@ function artefactShield(){
 }
 function artefactTrident(){
   const g=new T.Group(),parts=baseParts(); const body=new T.Group(); g.add(body); parts.body=body;
-  trident(body,0,1.25,0,2.5,GOLD(),[0,0,0.12]);
-  mesh(body,torusG(),M(0x7fd4ff,{emissive:0x3fa7d6,ei:1.0,opacity:0.6}),0,1.25,-0.1,0.85,1.25,0.85);
+  const tr=trident(body,0,1.3,0.08,2.75,GOLD(),[0,0,0.1]); tr.scale.set(1.4,1.05,1.4);
+  mesh(body,torusG(),M(0x7fd4ff,{emissive:0x3fa7d6,ei:0.8,opacity:0.28}),0,1.3,-0.22,0.5,0.8,0.5);
   ell(body,M(0x3fa7d6,{opacity:0.45,rough:0.3,emissive:0x1c6ea8,ei:0.5}),0,0.18,0,0.8,0.15,0.8);
   parts.head=body; parts.chest=body; parts.float=true;
   return {group:g,parts,body};

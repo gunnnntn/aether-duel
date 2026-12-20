@@ -65,7 +65,11 @@ function snapshot(slug,angle){
   root.rotation.y=angle!=null?angle:0.5;
   scene.add(root);
   MODELS.animateModel(root,1.3,null,null);
-  camera.position.set(0,2.5,6.4); camera.lookAt(0,1.25,0);
+  // auto-fit: legendaries/fusions were cropped by the fixed camera
+  const bb=new THREE.Box3().setFromObject(root), sz=bb.getSize(new THREE.Vector3()),
+        ctr=bb.getCenter(new THREE.Vector3());
+  const dist=Math.max(5.4,Math.max(sz.y*1.62,sz.x*1.3));
+  camera.position.set(0,ctr.y+dist*0.22,dist); camera.lookAt(0,ctr.y,0);
   renderer.render(scene,camera);
   const url=renderer.domElement.toDataURL('image/png');
   stats[slug]=root.userData.stats;

@@ -1,10 +1,13 @@
 // Aether Duel — main game: screens, draft, ladder, collection, Three.js battle,
 // living 3D emergence for every card, AI turns, tutorial, autosave/resume.
-// Modules: data.js (catalogue) · engine.js (rules) · ai.js · arenas.js (3D arena+pillars)
-//          models.js (43 procedural models) · audio.js (procedural SFX)
+// Modules: data.js (Greek catalogue) · myth-*.js + phase1.js (Phase 1: 106 cards,
+//          10 factions merged into DATA = 149 cards / 13 factions) · engine.js
+//          (rules) · ai.js · arenas.js · models.js (Greek 3D) + Phase 1 module
+//          builders via PHASE1.buildModel dispatch · audio.js (procedural SFX)
+//          · animations.js (AD.ANIM attack/hit VFX, wired in initGL below)
 (function(){
 'use strict';
-const {DATA,ENGINE:E,AI,MODELS,SFX}=window.AD;
+const {DATA,ENGINE:E,AI,MODELS,SFX,PHASE1}=window.AD;
 const C=DATA.bySlug, $=id=>document.getElementById(id);
 const LANE_X=[-4.9,0,4.9], SLOT_Z={1:[-3.1,-1.05],0:[1.35,3.55]}, CRY_Z={1:-6.55,0:6.15};
 const slotPos=(side,lane,slot)=>new THREE.Vector3(LANE_X[lane],0.27,SLOT_Z[side][slot]);
@@ -25,8 +28,8 @@ function refreshMenu(){
   $('btn-resume').classList.toggle('hidden',!localStorage.getItem(SKEY));
   $('btn-mute').textContent=profile.muted?'🔇 Suara: Mati':'🔊 Suara: Nyala';
   $('btn-mute2').textContent=profile.muted?'🔇':'🔊';
-  const owned=Object.keys(profile.collection).filter(k=>profile.collection[k]>0).length;
-  $('menu-progress').textContent=`Kemenangan: ${profile.wins} · Koleksi: ${owned}/43 kartu · Arena terbuka: ${profile.arenas.length}/5`;
+  const owned=Object.keys(profile.collection).filter(k=>profile.collection[k]>0&&C[k]).length;
+  $('menu-progress').textContent=`Kemenangan: ${profile.wins} · Koleksi: ${owned}/${DATA.CARDS.length} kartu · Arena terbuka: ${profile.arenas.length}/5`;
 }
 $('btn-mute').onclick=$('btn-mute2').onclick=()=>{ profile.muted=!profile.muted;
   SFX.setMuted(profile.muted); saveProfile(); refreshMenu(); };
@@ -72,9 +75,9 @@ function startDraft(){
     d.style.borderColor=f.color;
     d.innerHTML=`<h3 style="color:${f.color}">${f.name}</h3>
       <div class="meta" style="color:#cdb4ff;font-size:13.5px;line-height:1.5">
-      ${key==='Olympus'?'Petir &amp; buff. Damage langsung, serangan ganda, kebangkitan Phoenix.':
+      ${f.blurb||(key==='Olympus'?'Petir &amp; buff. Damage langsung, serangan ganda, kebangkitan Phoenix.':
         key==='Sea'?'Kontrol ombak. Bekukan, tarik, sembuhkan kristal, tentakel Kraken.':
-        'Jiwa &amp; kebangkitan. Hisap nyawa, bangkit dari kubur, tatapan Medusa.'}<br>
+        'Jiwa &amp; kebangkitan. Hisap nyawa, bangkit dari kubur, tatapan Medusa.')}<br>
       <b style="color:#ffd98a">Hero power — ${f.hero.name} (2⚡):</b> ${f.hero.desc}</div>`;
     d.onclick=()=>{ selFaction=key; SFX.click(); draftPick=0; draftDeck=[];
       $('btn-draft-auto').classList.remove('hidden'); nextDraftPick(); };
@@ -83,14 +86,16 @@ function startDraft(){
   show('scr-draft');
 }
 function draftOffers(){
-  const pool=DATA.CARDS.filter(c=>c.faction===selFaction);
+  const ally=DATA.ALLIES&&DATA.ALLIES[selFaction]; // kubu Fase 1 draft hybrid dgn sekutu
+  const pool=DATA.CARDS.filter(c=>c.faction===selFaction||(ally&&c.faction===ally));
   const counts={}; draftDeck.forEach(s=>counts[s]=(counts[s]||0)+1);
   const avail=pool.filter(c=>(counts[c.slug]||0)<6);
   const offers=[]; let guard=0;
   while(offers.length<3&&guard++<200){
     const w={Common:10,Rare:7,Epic:4,Legendary:2};
-    let tot=avail.reduce((a,c)=>a+w[c.rarity],0), r=Math.random()*tot, pick=avail[0];
-    for(const c of avail){ r-=w[c.rarity]; if(r<=0){pick=c;break;} }
+    const wt=c=>w[c.rarity]*(c.faction===selFaction?1:0.45);
+    let tot=avail.reduce((a,c)=>a+wt(c),0), r=Math.random()*tot, pick=avail[0];
+    for(const c of avail){ r-=wt(c); if(r<=0){pick=c;break;} }
     if(!offers.includes(pick)) offers.push(pick);
   }
   return offers;
@@ -101,7 +106,9 @@ function nextDraftPick(){
     $('draft-area').innerHTML=''; $('btn-draft-auto').classList.add('hidden');
     $('btn-start-duel').classList.remove('hidden'); renderDraftDeck(); return; }
   $('draft-title').textContent=`Draft ${DATA.FACTIONS[selFaction].name} — Pilihan ${draftPick+1}/8`;
-  $('draft-sub').textContent='Pilih 1 kartu, kamu mendapat 3 salinannya. Seimbangkan biaya: kartu murah untuk awal, epik/legendaris untuk akhir.';
+  const ally=DATA.ALLIES&&DATA.ALLIES[selFaction];
+  $('draft-sub').textContent='Pilih 1 kartu, kamu mendapat 3 salinannya. Seimbangkan biaya: kartu murah untuk awal, epik/legendaris untuk akhir.'+
+    (ally?` Pool hybrid: ${DATA.FACTIONS[selFaction].name} + sekutu ${DATA.FACTIONS[ally].name}.`:'');
   const area=$('draft-area'); area.innerHTML='';
   draftOffers().forEach(c=>{
     const d=document.createElement('div'); d.className='draft-card';
@@ -127,10 +134,10 @@ $('btn-start-duel').onclick=()=>{ SFX.click(); startDuel(selFaction,draftDeck,se
 $('btn-collection').onclick=()=>{ SFX.click(); renderCollection(); show('scr-collection'); };
 $('btn-collection-back').onclick=()=>{ refreshMenu(); show('scr-menu'); };
 function renderCollection(){
-  const owned=Object.keys(profile.collection).filter(k=>profile.collection[k]>0).length;
-  $('collection-sub').textContent=`${owned}/43 kartu terkumpul. Menang duel untuk mendapat kartu baru (tanpa gacha). Klik galeri 3D untuk melihat wujud 3D semua kartu.`;
+  const owned=Object.keys(profile.collection).filter(k=>profile.collection[k]>0&&C[k]).length;
+  $('collection-sub').textContent=`${owned}/${DATA.CARDS.length} kartu terkumpul. Menang duel untuk mendapat kartu baru (tanpa gacha). Klik galeri 3D untuk melihat wujud 3D kartu Yunani; kartu Fase 1 muncul 3D di arena.`;
   const grid=$('collection-grid'); grid.innerHTML='';
-  for(const fac of ['Olympus','Sea','Underworld','Fusion']){
+  for(const fac of [...Object.keys(DATA.FACTIONS),'Fusion']){
     const h=document.createElement('div'); h.className='col-faction';
     h.textContent=fac==='Fusion'?'FUSION':DATA.FACTIONS[fac].name.toUpperCase(); grid.appendChild(h);
     DATA.CARDS.filter(c=>c.faction===fac).forEach(c=>{
@@ -145,7 +152,7 @@ function renderCollection(){
 }
 
 // ---------- Three.js battle scene ----------
-let renderer,scene,camera,arenaObj=null,clockT=0,shake=0,camZoom=null;
+let renderer,scene,camera,arenaObj=null,clockT=0,shake=0,camZoom=null,anim=null;
 const models=new Map();      // uid -> THREE.Group
 const plates=new Map();      // uid -> div
 const tweens=[];
@@ -181,6 +188,44 @@ function initGL(){
   rim.position.set(-4,15,-18); scene.add(rim); // cool rim so silhouettes separate from the arena
   scene.add(new THREE.HemisphereLight(0xffe2c0,0x33204a,0.38));
   makeParticles();
+  // Attack/hit VFX (animations.js). Optional: if it failed to load, anim stays
+  // null and animateEvent falls back to the original lunge/hit tweens.
+  // deferImpactToDamage: attack() plays delivery only (small ring at target);
+  // the following damage/crystalDamage event plays the impact + the ONE
+  // damage number, so nothing is shown twice. onCamera routes all animator
+  // camera feedback into the existing shake variable (frame() owns the camera
+  // transform, so the animator must not move it directly), scaled down and
+  // capped for eye comfort; 'punch' becomes a gentle shake floor, never a
+  // zoom that would fight the arrival camZoom.
+  if(window.AD.ANIM){
+    const reducedMotion=typeof matchMedia==='function'&&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    anim=window.AD.ANIM.createAnimator({THREE,scene,camera,
+      getModel:uid=>models.get(uid)||null,
+      lanePos:(side,lane,slot)=>slotPos(side,lane,slot),
+      crystalPos:(side,lane)=>cryPos(side,lane),
+      cardInfo:slug=>C[slug],
+      deferImpactToDamage:true,
+      // Animator passes a position already raised ~1.6; dmgFloat adds its own
+      // 1.6 lift, so subtract it back to keep numbers at the usual height.
+      // Burn/poison ticks arrive as a plain damage event (source 'burn' /
+      // 'poison') right after their tick event, so the ONE number is shown
+      // here with its icon instead of floating a second one in burnTick.
+      damageNumber:(pos,text,opts)=>{
+        const p=pos&&pos.clone?pos.clone():new THREE.Vector3(pos.x,pos.y,pos.z);
+        p.y-=1.6;
+        const src=opts&&opts.profile&&opts.profile.slug;
+        if(src==='burn'||src==='poison')
+          dmgFloat(p,(src==='burn'?'🔥 ':'☠ ')+text,'small');
+        else dmgFloat(p,text,opts&&(opts.kind==='heal'||opts.kind==='small')?opts.kind:'');
+      },
+      onCamera:(kind,amount)=>{
+        if(reducedMotion) return;
+        if(kind==='shake') shake=Math.max(shake,Math.min(0.14,(amount||0)*0.55));
+        else if(kind==='punch') shake=Math.max(shake,0.09);
+      },
+    });
+  }
   resizeGL(); addEventListener('resize',resizeGL);
   requestAnimationFrame(frame);
 }
@@ -245,6 +290,9 @@ function frame(){
   for(let i=tweens.length-1;i>=0;i--){ const tw=tweens[i]; tw.t+=dt;
     const k=Math.min(1,tw.t/tw.dur); tw.onUpdate(tw.ease(k),k);
     if(k>=1){ tweens.splice(i,1); tw.res(); } }
+  // Animator clamps its internal dt to 0.05; substep so attack VFX keep
+  // wall-clock pace at low fps like the tweens above (dt here is <=0.4).
+  if(anim) for(let rem=dt;rem>0;rem-=0.05) anim.update(Math.min(0.05,rem));
   if(arenaObj) arenaObj.update(clockT);
   for(const [uid,root] of models){
     const u=G&&E.unitById(G.state,uid);
@@ -335,8 +383,9 @@ function updateLabels(){
     const p=project(cryPos(c.side,c.lane),0);
     // player crystals sit behind the hand: pin their chips just above it, never under cards
     if(c.side===0) p.y=Math.min(p.y,bbTop-18);
+    p.x=Math.max(54,Math.min(innerWidth-54,p.x)); // chips never clip at narrow widths
     c.el.style.left=p.x+'px'; c.el.style.top=p.y+'px';
-    c.el.style.opacity=(camZoom&&camZoom.k>0.04)?'0.15':''; // fade lane chips during legendary arrival
+    c.el.style.opacity=(camZoom&&camZoom.arrival&&camZoom.k>0.04)?'0.15':''; // fade lane chips during legendary arrival
     const hp=G.state.sides[c.side].crystals[c.lane];
     c.el.textContent=`${DATA.LANES[c.lane].name} 💎 ${Math.max(0,hp)}`;
     c.el.classList.toggle('dead',hp<=0);
@@ -364,7 +413,7 @@ function dmgFloat(worldPos,text,cls){
 }
 function logLine(text){
   const log=$('log'), d=document.createElement('div'); d.textContent=text;
-  log.appendChild(d); while(log.children.length>6) log.firstChild.remove();
+  log.appendChild(d); while(log.children.length>5) log.firstChild.remove();
 }
 function banner(title,sub,ms){
   $('banner-title').textContent=title; $('banner-sub').textContent=sub||'';
@@ -440,8 +489,13 @@ function updateFuseButton(){
   if(G&&G.fusePair){
     const a=E.unitById(G.state,G.fusePair[0]),bb=E.unitById(G.state,G.fusePair[1]);
     if(a&&bb){ const slug=E.previewFusion(G.state,a,bb);
+      b.classList.remove('hidden');
+      if(!slug){ b.textContent='🧬 Fusion butuh gabungan biaya ≥4';
+        b.disabled=true;
+        hint(`${C[a.slug].name} (${C[a.slug].cost}⚡) + ${C[bb.slug].name} (${C[bb.slug].cost}⚡) = ${E.combinedCost(a,bb)}⚡ — fusion butuh gabungan biaya minimal 4.`);
+        return; }
       b.textContent=`🧬 FUSION → ${C[slug].name} (1⚡)`;
-      b.classList.remove('hidden'); b.disabled=G.busy||G.state.sides[0].energy<1;
+      b.disabled=G.busy||G.state.sides[0].energy<1;
       hint(`${C[a.slug].name} + ${C[bb.slug].name} → ${C[slug].name} (${C[slug].atk}/${C[slug].hp}, ${C[slug].effect}). Klik FUSION untuk menyatukan!`);
       return; }
   }
@@ -485,16 +539,27 @@ function onHandClick(i){
     hint(`${c.name}: klik slot kosong di jalur Api/Es/Badai — wujud 3D-nya akan muncul di sana.`);
   } else if(c.type==='Artefact'){
     playSelected({});
-  } else if(c.fx==='spellBolt'){
+  } else if(c.fx==='spellBolt'||c.fx==='freeze1'){
     G.targeting={kind:'spell-unit'};
-    markSlots((side,lane,slot)=>side===1&&!!G.state.board[lane][1][slot]);
-    hint(`${c.name}: klik unit musuh (3 damage), atau klik kristal musuh.`);
+    markSlots((side,lane,slot)=>side===1&&!!G.state.board[lane][1][slot],'enemy-target');
+    hint(`${c.name}: ${c.effect}. Klik unit musuh, atau klik kristal musuh.`);
+  } else if(c.fx==='spellBifrost'){
+    if(!E.units(G.state,0).length){ playSelected({}); return; }
+    G.targeting={kind:'bifrost-unit'};
+    markSlots((side,lane,slot)=>side===0&&!!G.state.board[lane][0][slot]);
+    hint(`${c.name}: klik unitmu yang mau dipindah ke jalur lain (+1 ATK).`);
+  } else if(c.fx==='spellPeach'){
+    if(!E.units(G.state,0).length){ playSelected({}); return; }
+    G.targeting={kind:'spell-own-unit'};
+    markSlots((side,lane,slot)=>side===0&&!!G.state.board[lane][0][slot]);
+    hint(`${c.name}: klik unitmu — sembuh 3 + Perisai.`);
+  } else if(c.fx==='poseidonWave'){
+    playSelected({});
   } else {
     G.targeting={kind:'spell-lane'};
     markSlots(side=>side===1,'enemy-target');
-    hint(c.fx==='spellFog'
-      ?'Kabut Styx: klik jalur musuh — unitnya -2 ATK, dan fusion musuh di jalur itu TERBELAH kembali!'
-      :'Gelombang Pasang: klik jalur musuh — 2 damage + unitnya terdorong (melewatkan serangan).');
+    hint(`${c.name}: klik jalur musuh — ${c.effect}.`+
+      (c.fx==='spellFog'?' Fusion musuh di jalur itu TERBELAH kembali!':''));
   }
 }
 async function playSelected(target){
@@ -507,9 +572,11 @@ async function playSelected(target){
 }
 function onCrystalClick(side,lane){
   if(!G||G.busy||G.over||G.state.turn!==0) return;
-  if(G.targeting&&G.targeting.kind==='spell-unit'&&side===1){ playSelected({lane}); return; }
+  if(G.targeting&&G.targeting.kind==='spell-unit'&&side===1){ playSelected({lane,crystal:true}); return; }
   if(G.targeting&&G.targeting.kind==='spell-lane'&&side===1){ playSelected({lane}); return; }
-  if(G.targeting&&G.targeting.kind==='hero-unit'&&side===1){ useHero({}); return; }
+  if(G.targeting&&G.targeting.kind==='hero-unit'&&side===1){ useHero({crystal:true}); return; }
+  if(G.targeting&&G.targeting.kind==='hero-lane'&&side===1){ useHero({lane}); return; }
+  if(G.targeting&&G.targeting.kind==='hero-poly'&&side===0){ useHero({lane:0}); return; }
 }
 function onSlotClick(side,lane,slot){
   if(!G||G.busy||G.over||G.state.turn!==0) return;
@@ -521,6 +588,15 @@ function onSlotClick(side,lane,slot){
     if(k==='spell-lane'&&side===1){ playSelected({lane}); return; }
     if(k==='hero-unit'&&side===1&&u){ useHero({uid:u.uid}); return; }
     if(k==='hero-slot'&&side===0&&!u){ useHero({lane,slot}); return; }
+    if(k==='hero-lane'&&side===1){ useHero({lane}); return; }
+    if(k==='hero-poly'&&side===1&&u){ useHero({uid:u.uid}); return; }
+    if(k==='hero-own-unit'&&side===0&&u){ useHero({uid:u.uid}); return; }
+    if(k==='spell-own-unit'&&side===0&&u){ playSelected({uid:u.uid}); return; }
+    if(k==='bifrost-unit'&&side===0&&u){
+      G.targeting={kind:'bifrost-dest',uid:u.uid};
+      markSlots((s2,l2,sl2)=>s2===0&&l2!==lane&&!G.state.board[l2][0][sl2]);
+      hint(`${C[u.slug].name}: klik slot kosong di jalur lain.`); return; }
+    if(k==='bifrost-dest'&&side===0&&!u){ playSelected({uid:G.targeting.uid,lane,slot}); return; }
   }
   // own unit: select for fusion / move
   if(side===0&&u){
@@ -531,7 +607,7 @@ function onSlotClick(side,lane,slot){
       hint('Fusion harus dua unit di jalur yang sama.');
     }
     G.selUnit=u.uid; G.fusePair=null; SFX.click();
-    const canMove=C[u.slug].fx==='moveOnce'&&!u.moved;
+    const canMove=['moveOnce','nezhaWheels','wukongStaff'].includes(C[u.slug].fx)&&!u.moved;
     if(canMove) markSlots((s2,l2,sl2)=>s2===0&&l2!==lane&&!G.state.board[l2][0][sl2]);
     else slotHits.forEach(d=>d.classList.remove('targetable','enemy-target'));
     hint(`${C[u.slug].name} dipilih. Klik unitmu lain di jalur ${DATA.LANES[lane].name} untuk FUSION (1⚡)`+
@@ -540,7 +616,7 @@ function onSlotClick(side,lane,slot){
   }
   if(side===0&&!u&&G.selUnit!=null){
     const a=E.unitById(G.state,G.selUnit);
-    if(a&&C[a.slug].fx==='moveOnce'&&!a.moved){
+    if(a&&['moveOnce','nezhaWheels','wukongStaff'].includes(C[a.slug].fx)&&!a.moved){
       const r=E.moveUnit(G.state,0,a.uid,lane,slot);
       if(r.ok){ G.selUnit=null; slotHits.forEach(d=>d.classList.remove('targetable'));
         processEvents().then(afterAction); return; }
@@ -558,21 +634,34 @@ $('btn-fuse').onclick=async()=>{
 $('btn-hero').onclick=()=>{
   if(!G||G.busy||G.state.turn!==0) return;
   const fac=G.state.sides[0].faction;
+  const hero=DATA.FACTIONS[fac].hero;
   clearTargeting();
-  if(fac==='Olympus'){
+  if(fac==='Olympus'||fac==='Norse'||fac==='Slavic'){
     const foes=E.units(G.state,1);
-    if(!foes.length){ useHero({}); return; }
+    if(!foes.length){ useHero({crystal:true}); return; }
     G.targeting={kind:'hero-unit'};
     markSlots((side,lane,slot)=>side===1&&!!G.state.board[lane][1][slot],'enemy-target');
-    hint('Petir Zeus: klik unit musuh (3 damage, 4 ke fusion/legendary), atau klik kristal musuh.');
-  } else if(fac==='Sea'){ useHero({}); }
-  else {
+    hint(`${hero.name}: ${hero.desc} Klik unit musuh, atau klik kristal musuh.`);
+  } else if(fac==='Underworld'){
     const free=E.freeSlots(G.state,0);
     if(!free.length){ useHero({}); return; }
     G.targeting={kind:'hero-slot'};
     markSlots((side,lane,slot)=>side===0&&!G.state.board[lane][0][slot]);
     hint('Jiwa Hades: klik slot kosong untuk memanggil token Jiwa 0/1.');
-  }
+  } else if(fac==='Chinese'){
+    if(!E.units(G.state,0).length){ useHero({}); return; }
+    G.targeting={kind:'hero-own-unit'};
+    markSlots((side,lane,slot)=>side===0&&!!G.state.board[lane][0][slot]);
+    hint(`${hero.name}: klik unitmu — pindah ke jalur sebelah + Perisai.`);
+  } else if(fac==='AztecMaya'||fac==='Celtic'){
+    G.targeting={kind:'hero-lane'};
+    markSlots(side=>side===1,'enemy-target');
+    hint(`${hero.name}: ${hero.desc} Klik jalur${fac==='Celtic'?' musuh':''}.`);
+  } else if(fac==='Polynesian'){
+    G.targeting={kind:'hero-poly'};
+    markSlots((side,lane,slot)=>side===1&&!!G.state.board[lane][1][slot],'enemy-target');
+    hint(`${hero.name}: klik unit musuh untuk menggesernya, atau klik kristalmu untuk sembuh 3.`);
+  } else { useHero({}); } // Sea/Egyptian/Japanese/Hindu/Mesopotamian: target otomatis
 };
 async function useHero(target){
   const r=E.heroPower(G.state,0,target);
@@ -671,6 +760,10 @@ $('btn-gameover-menu').onclick=()=>{ $('gameover').classList.add('hidden');
 
 // ---------- model sync + event animation ----------
 function modelScale(slug){ return 1.38*(MODELS.RARITY_SCALE[C[slug].rarity]||1); } // common ≈1.24, legendary ≈1.88
+function buildModel(slug){ // Phase 1 slugs -> owning myth module builder; Greek -> models.js
+  const m=PHASE1&&PHASE1.buildModel(slug,THREE);
+  return m||MODELS.buildModel(slug,THREE);
+}
 function placeModel(root,side,lane,slot){
   root.position.copy(slotPos(side,lane,slot));
   root.rotation.y=side===0?0.62:-0.55; // three-quarter to camera: face/armour/weapon readable (was back-to-camera)
@@ -682,7 +775,7 @@ function syncModelsInstant(){
   for(const side of [0,1]) for(const u of E.units(G.state,side)){
     alive.add(u.uid);
     let root=models.get(u.uid);
-    if(!root){ root=MODELS.buildModel(u.slug); root.userData.seed=Math.random()*10;
+    if(!root){ root=buildModel(u.slug); root.userData.seed=Math.random()*10;
       scene.add(root); models.set(u.uid,root); }
     if(!root.userData.animating) placeModel(root,side,u.lane,u.slot);
   }
@@ -704,16 +797,17 @@ async function arrivalAnim(root,side,lane,slot,slug,opts){
   cardMesh.position.copy(target).y+=1.15; scene.add(cardMesh);
   const col=[0xff7a3c,0x7fd4ff,0xc39bff][lane];
   if(big){ SFX.legendary(lane); banner(opts.fusion?'🧬 FUSION!':'✨ '+c.name.toUpperCase(),
-      `${c.epithet} · ${c.effect}`,2100);
+      `${c.epithet} · ${c.effect}`,3400);
     // Safe arrival framing: pull toward centre + well back/high so the camera never
     // enters the crystal arch/pillars and the whole form + lane stay in frame.
-    const camPos=new THREE.Vector3(target.x*0.32,5.4,Math.min(13.6,target.z+11.2));
-    camZoom={pos:camPos,look:target.clone().add(new THREE.Vector3(0,1.35,0)),k:0};
+    const asp=camera.aspect||1.6, extra=asp<0.75?4.4:(asp<1.15?2.0:0); // narrow: pull further back, whole form in frame
+    const camPos=new THREE.Vector3(target.x*(asp<0.75?0.18:0.32),5.4+extra*0.25,Math.min(17.5,target.z+11.2+extra));
+    camZoom={pos:camPos,look:target.clone().add(new THREE.Vector3(0,1.35,0)),k:0,arrival:true};
     tween(0.55,k=>{ camZoom.k=k; if(arenaObj&&arenaObj.setLabelFade) arenaObj.setLabelFade(1-k*0.88); });
     shake=Math.max(shake,0.32);
   } else SFX.summon(c.rarity);
   burst(target.clone().add(new THREE.Vector3(0,0.4,0)),col,big?130:42,big?3.4:2.0,big?4.2:2.6);
-  const dur=big?1.55:(c.rarity==='Epic'?1.0:0.72), full=modelScale(slug);
+  const dur=big?2.15:(c.rarity==='Epic'?1.0:0.72), full=modelScale(slug);
   await tween(dur,(k,raw)=>{
     cardMesh.rotation.y=raw*Math.PI*(big?5:3);
     cardMesh.position.y=target.y+1.15+Math.sin(raw*Math.PI)*(big?1.1:0.55)-raw*0.75;
@@ -730,6 +824,7 @@ async function arrivalAnim(root,side,lane,slot,slug,opts){
   placeModel(root,side,lane,slot);
   root.userData.animating=false;
   if(big&&camZoom){ const z=camZoom;
+    await wait(0.45); // hold the arrival framing a beat before pulling back
     await tween(0.6,k=>{ z.k=1-k; if(arenaObj&&arenaObj.setLabelFade) arenaObj.setLabelFade(0.12+k*0.88); });
     if(camZoom===z)camZoom=null;
     if(arenaObj&&arenaObj.setLabelFade) arenaObj.setLabelFade(1); }
@@ -751,7 +846,7 @@ async function animateEvent(e){
   switch(e.type){
     case 'summon': {
       let root=models.get(e.uid);
-      if(!root){ root=MODELS.buildModel(e.slug); root.userData.seed=Math.random()*10;
+      if(!root){ root=buildModel(e.slug); root.userData.seed=Math.random()*10;
         scene.add(root); models.set(e.uid,root); }
       logLine(`${e.side===0?'Kamu':G.opp.name} memainkan ${C[e.slug].name} di jalur ${DATA.LANES[e.lane].name}.`);
       await arrivalAnim(root,e.side,e.lane,e.slot,e.slug,{fusion:e.fusion});
@@ -783,9 +878,14 @@ async function animateEvent(e){
     case 'attack': {
       const root=models.get(e.uid); if(!root) break;
       SFX.attack();
-      const from=root.position.clone();
       const tp=e.kind==='crystal'?cryPos(1-e.side,e.lane)
         :slotPos(1-e.side,e.targetLane,e.targetSlot);
+      // Themed delivery VFX; animator drives the same pose='attack' +
+      // posePhase the fallback below does (frame loop keeps posing the
+      // model), and restores the home position. Impact/number are deferred
+      // to the damage/crystalDamage event that follows.
+      if(anim){ await anim.attack(e,root,tp); break; }
+      const from=root.position.clone();
       const dir=tp.clone().sub(from); dir.y=0;
       const lunge=from.clone().add(dir.normalize().multiplyScalar(e.kind==='crystal'?1.15:0.95));
       root.userData.animating=true; root.userData.pose='attack';
@@ -796,6 +896,10 @@ async function animateEvent(e){
       break; }
     case 'damage': {
       const root=models.get(e.uid);
+      // Themed hit: light impact + flash + knockback, pose='hit' (same pose
+      // system as fallback), and the single damage number via the
+      // damageNumber callback. Shielded (amount 0) gets its calm ring + '🛡 0'.
+      if(anim){ if(e.amount>0) SFX.hit(); await anim.hit(e,root); break; }
       const p=root?root.position.clone():slotPos(e.side,e.lane,e.slot);
       if(e.amount>0){ dmgFloat(p,'-'+e.amount); SFX.hit();
         burst(p.clone().add(new THREE.Vector3(0,1.2,0)),0xff5a3c,16,1.8,2.2);
@@ -817,12 +921,17 @@ async function animateEvent(e){
       }
       break; }
     case 'crystalDamage': {
-      SFX.crystal(); shake=Math.max(shake,0.2);
+      SFX.crystal();
+      logLine(`Kristal ${DATA.LANES[e.lane].name} ${e.side===0?'kamu':'lawan'} kena ${e.amount} (sisa ${e.hp}).`);
+      if(arenaObj) arenaObj.setCrystalHP(e.lane,e.side===0?'player':'opponent',e.hp,30);
+      // Impact deferred from the attack event lands here (themed, one
+      // '💎 -n' number, capped shake via onCamera); fallback keeps the
+      // original burst + shake. Also covers spell/hero crystal damage.
+      if(anim){ await anim.crystalHit(e); break; }
+      shake=Math.max(shake,0.2);
       const p=cryPos(e.side,e.lane);
       dmgFloat(p,'💎 -'+e.amount);
       burst(p,DATA.LANES[e.lane].color==='#ff7a3c'?0xff7a3c:e.lane===1?0x7fd4ff:0xc39bff,42,2.6,3);
-      logLine(`Kristal ${DATA.LANES[e.lane].name} ${e.side===0?'kamu':'lawan'} kena ${e.amount} (sisa ${e.hp}).`);
-      if(arenaObj) arenaObj.setCrystalHP(e.lane,e.side===0?'player':'opponent',e.hp,30);
       await wait(0.28);
       break; }
     case 'lifeDamage':
@@ -838,7 +947,7 @@ async function animateEvent(e){
       const lane=e.lane!=null?e.lane:1;
       const p=e.type==='artefact'?slotPos(e.side,1,1).add(new THREE.Vector3(e.side?3.4:-3.4,0,0))
         :slotPos(1-e.side,lane,0);
-      const m=MODELS.buildModel(e.slug); m.userData.seed=Math.random()*10;
+      const m=buildModel(e.slug); m.userData.seed=Math.random()*10;
       m.position.copy(p); m.rotation.y=e.side===0?0.3:-0.3;
       m.scale.setScalar(0.01); scene.add(m);
       logLine(`${e.side===0?'Kamu':G.opp.name}: ${C[e.slug].name} — ${C[e.slug].effect}`);
@@ -870,10 +979,10 @@ async function animateEvent(e){
       if(root){ dmgFloat(root.position.clone(),'❄','small');
         burst(root.position.clone().add(new THREE.Vector3(0,1.1,0)),0x7fd4ff,22,1.4,1.8); }
       break; }
-    case 'burnTick': {
-      const root=models.get(e.uid);
-      if(root) dmgFloat(root.position.clone(),'🔥 -'+e.amount,'small');
-      break; }
+    case 'burnTick': case 'poisonTick':
+      // No float here: the damage event that immediately follows plays the
+      // hit VFX and the single '🔥/☠ -n' number (see damageNumber above).
+      break;
     case 'debuff': { const root=models.get(e.uid);
       if(root) dmgFloat(root.position.clone(),e.text,'small'); break; }
     case 'buff': { const root=models.get(e.uid);
@@ -933,6 +1042,7 @@ $('btn-tutorial').onclick=()=>{ SFX.click(); selOpp=DATA.OPPONENTS[0]; selArena=
 // ---------- debug / test hooks ----------
 window.__AD={
   get arena(){return arenaObj;}, get renderer(){return renderer;}, get scene(){return scene;}, get camera(){return camera;},
+  get anim(){return anim;},
   get state(){ return G&&G.state; }, get game(){ return G; }, profile,
   models, startDuel, renderLadder,
   quickStart(faction,oppIdx,arena){ const tmp={rngState:777,events:[]};

@@ -103,7 +103,8 @@ h3{color:#e9c98a;margin:14px 0 8px}
 .icon-btn:hover{filter:brightness(1.4)}
 #log{position:absolute;left:12px;bottom:228px;width:262px;max-height:132px;overflow:hidden;z-index:4;
   font-size:13px;line-height:1.5;color:#f3ddba;text-shadow:0 1px 4px #000;pointer-events:none;
-  display:flex;flex-direction:column;justify-content:flex-end}
+  display:flex;flex-direction:column;justify-content:flex-end;
+  background:linear-gradient(90deg,rgba(16,8,26,.58),rgba(16,8,26,0));border-radius:10px;padding:6px 10px}
 #log div{opacity:.92}
 #hint{position:absolute;left:50%;top:74px;transform:translateX(-50%);z-index:6;
   background:rgba(20,10,34,.92);border:1.5px solid #ffd98a;border-radius:999px;
@@ -118,7 +119,7 @@ h3{color:#e9c98a;margin:14px 0 8px}
   align-items:flex-end;z-index:5;pointer-events:none}
 #bottombar>*{pointer-events:auto}
 #player-chip{min-width:150px}
-#hand{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:6px;min-width:0;
+#hand{flex:1;display:flex;justify-content:safe center;align-items:flex-end;gap:6px;min-width:0;
   overflow-x:auto;padding:26px 4px 2px;scrollbar-width:thin}
 .hand-card{cursor:pointer;flex:0 0 auto;transition:transform .14s;position:relative}
 .hand-card img{width:96px;display:block;border-radius:9px;border:2px solid #6b4a8a;
@@ -151,12 +152,21 @@ h3{color:#e9c98a;margin:14px 0 8px}
 @media (max-width:760px){
   .logo{font-size:36px}.tagline{font-size:14px}
   #log{display:none}
-  #player-chip{min-width:0;font-size:12.5px;padding:6px 9px}
-  #controls{min-width:138px}
-  #btn-end{font-size:15px;padding:11px 10px}
-  #btn-hero{font-size:12px;padding:8px}
+  #topbar{left:6px;right:6px;top:6px;gap:6px}
+  .hud-chip{font-size:11.5px;padding:5px 7px;line-height:1.35}
+  #opp-chip{max-width:36vw}
+  .icon-btn{padding:4px 6px;margin-left:3px;font-size:12px}
+  #hint{top:112px;font-size:13.5px;padding:6px 14px}
+  .crystal-chip{font-size:12px;padding:3px 8px}
+  #bottombar{flex-wrap:wrap;gap:8px;left:8px;right:8px;bottom:8px}
+  #player-chip{order:1;min-width:0;font-size:12.5px;padding:6px 9px}
+  #controls{order:2;flex:1;min-width:0;flex-direction:row;flex-wrap:wrap;gap:6px}
+  #btn-hero{flex:1;font-size:12px;padding:8px}
+  #btn-end{flex:1.3;font-size:14px;padding:10px 8px}
+  #btn-fuse{flex-basis:100%}
+  #timer-wrap{flex-basis:100%}
+  #hand{order:3;flex-basis:100%;padding:18px 2px 2px;justify-content:safe center}
   .hand-card img{width:76px}
-  .hud-chip{font-size:12.5px;padding:6px 9px}
   #banner{min-width:0;padding:10px 34px}#banner-title{font-size:22px}
   .slot-hit{width:72px;height:58px}
   #tutorial{padding-bottom:170px}

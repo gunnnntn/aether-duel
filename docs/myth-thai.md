@@ -8,6 +8,11 @@ No art files generated in this task — `art`/`cardArt` paths follow the
 existing convention (`assets/art/<slug>.jpg`, `assets/cards/<slug>.jpg`)
 and must be produced/QC'd against `ART_SPECS` + `RESEARCH` below.
 
+**Slugs:** `thai-hanuman` and `thai-garuda` carry the `thai-` prefix
+because the bare slugs belong to the earlier Hindu set
+(`myth-hindu-china-aztec.js`); display names unchanged, all internal
+references (voices, research, art/model specs, recipes) prefixed.
+
 ## Roster (8 = Common 2 / Rare 2 / Epic 2 / Legendary 2; 6 Unit + 1 Spell + 1 Artefact)
 
 | Card | Rarity/Type | Cost | ATK/HP | Effect |
