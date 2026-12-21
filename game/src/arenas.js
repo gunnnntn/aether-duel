@@ -32,7 +32,7 @@
 var LANES = [
   { id: 'api',   name: 'API',   x: -4.9, col: 0xff6a26, css: '#ff8a3c' },
   { id: 'es',    name: 'ES',    x: 0,    col: 0x3ec6e0, css: '#6fe3ff' },
-  { id: 'badai', name: 'BADAI', x: 4.9,  col: 0xb478ff, css: '#c99aff' }
+  { id: 'badai', name: 'BADAI', x: 4.9,  col: 0x9fb4cc, css: '#c3d2e4' }
 ];
 var FLOOR_Y = 0.13, STRIP_Y = 0.27;
 var SLOT_Z = { opponent: [-3.1, -1.05], player: [1.35, 3.55] };
@@ -53,13 +53,13 @@ var ARENAS = {
     deck: 'broken-ring', floor: 'blocks', pillar: 'fluted', floating: true,
     particles: { mode: 'drift', color: 0xffd9a8, size: 0.13, count: 170 },
     glyphs: '✦☀☾✧◆✦☀☾✧◆✦☀☾✧◆✦☀☾✧◆✦☀☾✧',
-    sky: { low: [0.30, 0.16, 0.36], mid: [0.72, 0.36, 0.40], top: [1.0, 0.62, 0.32],
+    sky: { low: [0.26, 0.15, 0.10], mid: [0.66, 0.34, 0.22], top: [1.0, 0.62, 0.32],
            sunDir: [-0.55, 0.20, -0.81], sunCol: [1.0, 0.62, 0.32] },
-    fog: { color: 0x5e3a5c, near: 48, far: 135 },
-    hemi: [0xffc9a3, 0x2c1c3e, 1.05], sun: [0xff9a4e, 3.1, -26, 15, -30], fill: [0x9db8ff, 0.55],
-    stone: { h: 28, s: 8, l: 40 }, marble: '#4c4258', rock: { h: 26, s: 11, l: 31 },
+    fog: { color: 0x6b4232, near: 48, far: 135 },
+    hemi: [0xffc9a3, 0x3a281c, 1.05], sun: [0xff9a4e, 3.1, -26, 15, -30], fill: [0x9db8ff, 0.55],
+    stone: { h: 28, s: 10, l: 40 }, marble: '#5c4a3e', rock: { h: 26, s: 11, l: 31 },
     trim: 0xc9973f, trimEmissive: 0x4a2c05, rune: '255,205,120',
-    heart: 0xb478ff, heartEmissive: 0x8b3dff, flame: 0xff6a1a, flameLight: 0xff8a3c,
+    heart: 0xffb45e, heartEmissive: 0xd97a1e, flame: 0xff6a1a, flameLight: 0xff8a3c,
     clouds: 0xf0c8c0, cloudOpacity: 0.5, cloudCount: 46, pillarH: 1.0
   }),
   olympus: pal({
@@ -299,7 +299,7 @@ function buildArena(name, THREE) {
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     fn(c.getContext('2d'), w, h);
     var t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
     return t;
   }
   function speckle(g, w, h, n, cols, aMax, sMax) {
@@ -314,7 +314,7 @@ function buildArena(name, THREE) {
     return 'hsl(' + c.h + ',' + c.s + '%,' + Math.max(4, c.l + (dl || 0)) + '%)';
   }
   // Floor pattern per arena family — surface construction, not just tint.
-  var floorTex = cnv(512, 512, function (g, w, h) {
+  var floorTex = cnv(1024, 1024, function (g, w, h) {
     var st = P.stone, pat = P.floor, r, x, i;
     g.fillStyle = hsl(st, -8); g.fillRect(0, 0, w, h);
     if (pat === 'blocks' || pat === 'brick' || pat === 'sandstone') {
@@ -394,7 +394,7 @@ function buildArena(name, THREE) {
     }
   });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-  var stoneTex = cnv(512, 512, function (g, w, h) {
+  var stoneTex = cnv(1024, 1024, function (g, w, h) {
     var st = P.stone;
     g.fillStyle = hsl(st, -8); g.fillRect(0, 0, w, h);
     for (var r = 0; r < 6; r++) {

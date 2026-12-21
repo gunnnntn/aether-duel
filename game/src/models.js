@@ -2655,7 +2655,7 @@ var META = {
   'ksatria-eclipse': ['Epic', 'Fusion'], 'titan-aether': ['Legendary', 'Fusion']
 };
 var RARITY_SCALE = { Common: .78, Rare: .95, Epic: 1.18, Legendary: 1.45 };
-var RARITY_COLOR = { Common: 0xb8bcc4, Rare: 0x4aa8e8, Epic: 0xb478ff, Legendary: 0xffc83c };
+var RARITY_COLOR = { Common: 0xb8bcc4, Rare: 0x4aa8e8, Epic: 0xc94f6d, Legendary: 0xffc83c };
 var FACTION_COLOR = { Olympus: 0xf2b33d, Sea: 0x3fa7d6, Underworld: 0x9b6dd6, Fusion: 0xff7ad9 };
 
 function buildModel(cardId, THREE) {

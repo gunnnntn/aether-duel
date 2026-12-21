@@ -8,15 +8,16 @@
 <section id="scr-menu" class="screen menu-bg">
   <div class="menu-card">
     <h1 class="logo">AETHER DUEL</h1>
-    <p class="tagline">Duel tiga jalur kristal — Api · Es · Badai.<br>
+    <p class="tagline">Duel tiga jalur kristal — <span class="lane-api">Api</span> · <span class="lane-es">Es</span> · <span class="lane-badai">Badai</span>.<br>
     Hancurkan <b>2 dari 3 kristal</b> lawan, atau habiskan nyawanya.
     Setiap kartu yang dimainkan <b>muncul hidup sebagai wujud 3D</b> di arena.</p>
+    <div class="faction-strip" aria-hidden="true"><span class="f-olympus">OLYMPUS</span><span class="f-sea">LAUT</span><span class="f-underworld">DUNIA BAWAH</span></div>
     <div class="menu-btns">
-      <button id="btn-resume" class="btn gold hidden">▶ Lanjutkan Duel</button>
-      <button id="btn-play" class="btn gold big">⚔ Tangga Lawan</button>
-      <button id="btn-collection" class="btn">🃏 Koleksi &amp; Galeri 3D</button>
-      <button id="btn-tutorial" class="btn">🎓 Tutorial (1 menit)</button>
-      <button id="btn-mute" class="btn small">🔊 Suara: Nyala</button>
+      <button id="btn-resume" class="btn gold hidden">Lanjutkan Duel</button>
+      <button id="btn-play" class="btn gold big">Tangga Lawan</button>
+      <button id="btn-collection" class="btn">Koleksi &amp; Galeri 3D</button>
+      <button id="btn-tutorial" class="btn">Tutorial (1 menit)</button>
+      <button id="btn-mute" class="btn small">Suara: Nyala</button>
     </div>
     <p id="menu-progress" class="progress-line"></p>
     <p class="tiny">Offline penuh · progres tersimpan di browser ini · tanpa gacha — kartu didapat dari menang.</p>
@@ -45,7 +46,7 @@
     <div class="row-btns">
       <button id="btn-draft-back" class="btn">← Lawan</button>
       <button id="btn-draft-auto" class="btn hidden">Deck Cepat (acak)</button>
-      <button id="btn-start-duel" class="btn gold big hidden">⚔ Mulai Duel</button>
+      <button id="btn-start-duel" class="btn gold big hidden">Mulai Duel</button>
     </div>
   </div>
 </section>
@@ -56,7 +57,7 @@
     <p class="sub" id="collection-sub"></p>
     <div class="row-btns">
       <button id="btn-collection-back" class="btn">← Menu</button>
-      <a class="btn" href="gallery-models.html" target="_blank" rel="noopener">🧊 Galeri 3D Model Yunani (43)</a>
+      <a class="btn" href="gallery-models.html" target="_blank" rel="noopener">Galeri 3D Model Yunani (43)</a>
     </div>
     <div id="collection-grid"></div>
   </div>
@@ -70,8 +71,8 @@
     <div class="hud-chip" id="opp-chip"></div>
     <div class="hud-chip center" id="round-chip"></div>
     <div class="hud-chip right">
-      <button id="btn-mute2" class="icon-btn" title="Suara">🔊</button>
-      <button id="btn-surrender" class="icon-btn wide" title="Menyerah">🏳 Menyerah</button>
+      <button id="btn-mute2" class="icon-btn" title="Suara">Suara</button>
+      <button id="btn-surrender" class="icon-btn wide" title="Menyerah">Menyerah</button>
     </div>
   </div>
   <div id="log"></div>

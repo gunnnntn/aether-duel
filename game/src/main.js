@@ -26,8 +26,8 @@ function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.a
   $(id).classList.remove('hidden'); }
 function refreshMenu(){
   $('btn-resume').classList.toggle('hidden',!localStorage.getItem(SKEY));
-  $('btn-mute').textContent=profile.muted?'🔇 Suara: Mati':'🔊 Suara: Nyala';
-  $('btn-mute2').textContent=profile.muted?'🔇':'🔊';
+  $('btn-mute').textContent=profile.muted?'Suara: Mati':'Suara: Nyala';
+  $('btn-mute2').textContent=profile.muted?'Suara mati':'Suara';
   const owned=Object.keys(profile.collection).filter(k=>profile.collection[k]>0&&C[k]).length;
   $('menu-progress').textContent=`Kemenangan: ${profile.wins} · Koleksi: ${owned}/${DATA.CARDS.length} kartu · Arena terbuka: ${profile.arenas.length}/5`;
 }
@@ -41,8 +41,8 @@ function renderLadder(){
   DATA.OPPONENTS.forEach((o,i)=>{
     const locked=i>=profile.unlockedOpp, d=document.createElement('div');
     d.className='opp-card'+(selOpp===o?' selected':'')+(locked?' locked':'');
-    d.innerHTML=`<b>${locked?'🔒 ':''}${i+1}. ${o.name}</b>
-      <div class="meta">Kubu ${DATA.FACTIONS[o.faction].name} · gaya ${{aggressive:'agresif',defensive:'defensif',control:'kontrol',fusion:'fusion'}[o.personality]} · kekuatan ${Math.round(o.quality*100)}%${o.boss?' · 👑 BOSS FUSION':''}</div>
+    d.innerHTML=`<b>${i+1}. ${o.name}</b>
+      <div class="meta">Kubu ${DATA.FACTIONS[o.faction].name} · gaya ${{aggressive:'agresif',defensive:'defensif',control:'kontrol',fusion:'fusion'}[o.personality]} · kekuatan ${Math.round(o.quality*100)}%${o.boss?' · BOSS FUSION':''}</div>
       <div class="line">"${o.line}"</div>`;
     if(!locked) d.onclick=()=>{ selOpp=o; SFX.click(); renderLadder(); };
     list.appendChild(d);
@@ -51,7 +51,7 @@ function renderLadder(){
   DATA.ARENAS.forEach(a=>{
     const unlocked=profile.arenas.includes(a.id), d=document.createElement('div');
     d.className='arena-card'+(selArena===a.id?' selected':'')+(unlocked?'':' locked');
-    d.innerHTML=`<img src="assets/arena/${a.id}.jpg" alt="${a.name}"><b>${unlocked?'':'🔒 '}${a.name}</b>
+    d.innerHTML=`<img src="assets/arena/${a.id}.jpg" alt="${a.name}"><b>${a.name}</b>
       <div class="meta">${unlocked?'Terbuka':a.unlock}</div>`;
     if(unlocked) d.onclick=()=>{ selArena=a.id; SFX.click(); renderLadder(); };
     al.appendChild(d);
@@ -74,7 +74,7 @@ function startDraft(){
     const d=document.createElement('div'); d.className='faction-card';
     d.style.borderColor=f.color;
     d.innerHTML=`<h3 style="color:${f.color}">${f.name}</h3>
-      <div class="meta" style="color:#cdb4ff;font-size:13.5px;line-height:1.5">
+      <div class="meta" style="color:#d8c49a;font-size:13.5px;line-height:1.5">
       ${f.blurb||(key==='Olympus'?'Petir &amp; buff. Damage langsung, serangan ganda, kebangkitan Phoenix.':
         key==='Sea'?'Kontrol ombak. Bekukan, tarik, sembuhkan kristal, tentakel Kraken.':
         'Jiwa &amp; kebangkitan. Hisap nyawa, bangkit dari kubur, tatapan Medusa.')}<br>
@@ -182,14 +182,14 @@ function initGL(){
   try{ const gl=renderer.getContext(), ext=gl.getExtension('WEBGL_debug_renderer_info');
     const name=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):'';
     if(/swiftshader|llvmpipe|software/i.test(name)){
-      renderer.setPixelRatio(0.42); renderer.shadowMap.enabled=false;
+      renderer.setPixelRatio(0.6); renderer.shadowMap.enabled=false; // unslop P1: 0.42 was visibly blurry
       window.__AD_SOFTWARE_GL=name;
     } }catch(e){}
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.24;
   scene=new THREE.Scene();
   camera=new THREE.PerspectiveCamera(47,1,0.1,300);
   if(!window.AD.buildArena){ // fallback lights (arenas.js brings its own rig)
-    scene.add(new THREE.HemisphereLight(0xffd9b0,0x2c1c3e,0.95));
+    scene.add(new THREE.HemisphereLight(0xffd9b0,0x33261a,0.95));
     const sun=new THREE.DirectionalLight(0xffb37a,2.4);
     sun.position.set(-14,20,10); sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
@@ -202,7 +202,7 @@ function initGL(){
   camFill.position.set(6,12,18); scene.add(camFill); // keep player-side forms readable
   const rim=new THREE.DirectionalLight(0x9fd0ff,1.05);
   rim.position.set(-4,15,-18); scene.add(rim); // cool rim so silhouettes separate from the arena
-  scene.add(new THREE.HemisphereLight(0xffe2c0,0x33204a,0.38));
+  scene.add(new THREE.HemisphereLight(0xffe2c0,0x3a2c1e,0.38));
   makeParticles();
   // Attack/hit VFX (animations.js). Optional: if it failed to load, anim stays
   // null and animateEvent falls back to the original lunge/hit tweens.
@@ -316,7 +316,7 @@ function frame(){
     MODELS.animateModel(root,clockT,phase,pose);
     // ambient element particles
     if(u&&Math.random()<0.10){
-      const col=[0xff7a3c,0x7fd4ff,0xc39bff][u.lane];
+      const col=[0xff7a3c,0x7fd4ff,0xb8c7d9][u.lane];
       burst(new THREE.Vector3(root.position.x+(Math.random()-0.5)*0.9,0.45,root.position.z+(Math.random()-0.5)*0.9),col,1,0.25,1.1);
     }
   }
@@ -345,8 +345,8 @@ function setupArena(arenaId){
   models.clear(); plates.forEach(d=>d.remove()); plates.clear();
   // NOTE: fullscreen scene.background texture tanked frame time (swiftshader + low-end);
   // arenas.js builds its own sky/pillars per arena, menu/draft use the painted arena art.
-  scene.background=new THREE.Color(0x2a1838);
-  scene.fog=new THREE.Fog(0x3a2440,42,120);
+  scene.background=new THREE.Color(0x241a12);
+  scene.fog=new THREE.Fog(0x4a3423,42,120);
   if(window.AD.buildArena){
     arenaObj=window.AD.buildArena(arenaId,THREE);
     scene.add(arenaObj.group);
@@ -377,7 +377,7 @@ function buildLabelLayer(){
   for(const side of [1,0]) for(let lane=0;lane<3;lane++){
     const d=document.createElement('div'); d.className='crystal-chip';
     d.id=`crystal-${side}-${lane}`;
-    d.style.background=['rgba(168,35,28,.88)','rgba(28,90,138,.88)','rgba(90,50,160,.88)'][lane];
+    d.style.background=['rgba(168,35,28,.9)','rgba(28,90,138,.9)','rgba(71,85,105,.94)'][lane];
     d.onclick=()=>onCrystalClick(side,lane);
     layer.appendChild(d); crystalChips.push({el:d,side,lane});
   }
@@ -403,7 +403,7 @@ function updateLabels(){
     c.el.style.left=p.x+'px'; c.el.style.top=p.y+'px';
     c.el.style.opacity=(camZoom&&camZoom.arrival&&camZoom.k>0.04)?'0.15':''; // fade lane chips during legendary arrival
     const hp=G.state.sides[c.side].crystals[c.lane];
-    c.el.textContent=`${DATA.LANES[c.lane].name} 💎 ${Math.max(0,hp)}`;
+    c.el.textContent=`${DATA.LANES[c.lane].name} · ${Math.max(0,hp)}`;
     c.el.classList.toggle('dead',hp<=0);
   }
   for(const [uid,root] of models){
@@ -429,7 +429,7 @@ function dmgFloat(worldPos,text,cls){
 }
 function logLine(text){
   const log=$('log'), d=document.createElement('div'); d.textContent=text;
-  log.appendChild(d); while(log.children.length>5) log.firstChild.remove();
+  log.appendChild(d); while(log.children.length>3) log.firstChild.remove();
 }
 function banner(title,sub,ms){
   $('banner-title').textContent=title; $('banner-sub').textContent=sub||'';
@@ -522,8 +522,13 @@ function renderHand(){
   if(!G) return; const me=G.state.sides[0];
   me.hand.forEach((slug,i)=>{
     const c=C[slug], d=document.createElement('div');
-    d.className='hand-card'+(G.selHand===i?' selected':'')+(c.cost>me.energy?' unplayable':'');
-    d.innerHTML=`<img src="assets/cards/${slug}.jpg" alt="${c.name}"><span class="cost">${c.cost}</span>`;
+    d.className='hand-card'+(G.selHand===i?' selected':'')+(c.cost>me.energy?' unplayable':'')
+      +(c.rarity==='Legendary'?' hc-legendary':'');
+    // unslop P1: readable name + ATK/HP overlay, border in faction identity colour
+    const fc=(DATA.FACTIONS[c.faction]&&DATA.FACTIONS[c.faction].color)||'#c9973f';
+    const stats=(c.type==='Unit'||c.type==='Fusion')
+      ?`<span class="hc-stats"><span class="hc-atk">${c.atk}</span><span class="hc-hp">${c.hp}</span></span>`:'';
+    d.innerHTML=`<img src="assets/cards/${slug}.jpg" alt="${c.name}" style="border-color:${fc}"><span class="cost">${c.cost}</span>${stats}<span class="hc-name">${c.name}</span>`;
     d.title=`${c.name} (${c.rarity} ${c.type}) — ${c.effect}`;
     d.draggable=true;
     d.onclick=()=>onHandClick(i);
@@ -812,7 +817,7 @@ async function arrivalAnim(root,side,lane,slot,slug,opts){
   const cardMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.5),
     new THREE.MeshBasicMaterial({map:cardTexture(slug),transparent:true,side:THREE.DoubleSide}));
   cardMesh.position.copy(target).y+=1.15; scene.add(cardMesh);
-  const col=[0xff7a3c,0x7fd4ff,0xc39bff][lane];
+  const col=[0xff7a3c,0x7fd4ff,0xb8c7d9][lane];
   if(big){ SFX.legendary(lane); banner(opts.fusion?'🧬 FUSION!':'✨ '+c.name.toUpperCase(),
       `${c.epithet} · ${c.effect}`,3400);
     // Safe arrival framing: pull toward centre + well back/high so the camera never
@@ -948,7 +953,7 @@ async function animateEvent(e){
       shake=Math.max(shake,0.2);
       const p=cryPos(e.side,e.lane);
       dmgFloat(p,'💎 -'+e.amount);
-      burst(p,DATA.LANES[e.lane].color==='#ff7a3c'?0xff7a3c:e.lane===1?0x7fd4ff:0xc39bff,42,2.6,3);
+      burst(p,DATA.LANES[e.lane].color==='#ff7a3c'?0xff7a3c:e.lane===1?0x7fd4ff:0xb8c7d9,42,2.6,3);
       await wait(0.28);
       break; }
     case 'lifeDamage':

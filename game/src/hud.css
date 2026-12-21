@@ -16,7 +16,7 @@
 
 .ad-hud{
   --ad-gold:#c9973f; --ad-gold-lt:#ffd98a; --ad-ink:#ffe9c4; --ad-ink-dim:#e8c9a0;
-  --ad-panel:linear-gradient(160deg,rgba(38,20,52,.90),rgba(18,9,28,.90));
+  --ad-panel:linear-gradient(160deg,rgba(46,36,27,.92),rgba(25,19,14,.92));
   --ad-hero-w:196px; --ad-act-w:164px;
   /* hero + actions + row gaps + side padding + hand gaps, for card sizing */
   --ad-fixed:472px;
@@ -41,7 +41,7 @@
   margin:0; font-size:25px; letter-spacing:3px; color:var(--ad-gold-lt);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.ad-round{font-size:13px; color:#cdb4ff; letter-spacing:1px; margin-top:3px; white-space:nowrap}
+.ad-round{font-size:13px; color:#d8c49a; letter-spacing:1px; margin-top:3px; white-space:nowrap}
 .ad-arena-name{font-size:12px; font-style:italic; color:var(--ad-ink-dim); margin-top:1px; white-space:nowrap}
 .ad-fusion-banner{
   flex:0 1 400px; min-width:0; text-align:center; align-self:flex-start;
@@ -73,7 +73,7 @@
   background:rgba(0,0,0,.45); border:1px solid currentColor;
 }
 .ad-crystal-chip small{display:block; font-size:9px; letter-spacing:1.5px; opacity:.85; font-weight:normal}
-.ad-crystal-chip.ad-api{color:#ff9a5c}.ad-crystal-chip.ad-es{color:#7fe3ff}.ad-crystal-chip.ad-badai{color:#cfa6ff}
+.ad-crystal-chip.ad-api{color:#ff9a5c}.ad-crystal-chip.ad-es{color:#7fe3ff}.ad-crystal-chip.ad-badai{color:#c3d2e4}
 .ad-crystal-chip.ad-dead{opacity:.38; filter:grayscale(.8); text-decoration:line-through}
 
 /* ---------- log (above hero panel, never over the hand) ---------- */
@@ -105,8 +105,8 @@
 .ad-hero-power{
   pointer-events:auto; cursor:pointer; width:100%; margin-top:8px;
   font-family:inherit; font-size:12.5px; font-weight:bold; letter-spacing:.4px;
-  color:#e9d5ff; background:linear-gradient(160deg,rgba(88,40,140,.9),rgba(44,18,74,.9));
-  border:1px solid #c084fc; border-radius:9px; padding:6px 8px;
+  color:#ffe9c4; background:linear-gradient(160deg,rgba(77,58,38,.92),rgba(47,34,23,.92));
+  border:1px solid #c9973f; border-radius:9px; padding:6px 8px;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .ad-hero-power:hover:not(:disabled){filter:brightness(1.18)}
@@ -123,7 +123,7 @@
   flex:0 1 var(--ad-card-w); width:var(--ad-card-w); min-width:0;
   aspect-ratio:5/7; padding:0; margin:0; text-align:left;
   font-family:inherit; color:var(--ad-ink);
-  background:linear-gradient(165deg,#2c1c42,#160c24);
+  background:linear-gradient(165deg,#33261a,#1c140e);
   border:3px solid #8a7a68; border-radius:9px;
   box-shadow:0 10px 26px rgba(0,0,0,.65);
   transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
@@ -138,7 +138,7 @@
 /* rarity: frame colour + corner shape */
 .ad-card.ad-rarity-common{border-color:#9a8a76; border-radius:8px}
 .ad-card.ad-rarity-rare{border-color:#7fb8d8; border-radius:14px 4px 14px 4px}
-.ad-card.ad-rarity-epic{border-color:#b478e8; border-radius:16px 5px 16px 5px; box-shadow:0 10px 26px rgba(0,0,0,.65),inset 0 0 0 2px rgba(180,120,232,.55)}
+.ad-card.ad-rarity-epic{border-color:#d4698a; border-radius:16px 5px 16px 5px; box-shadow:0 10px 26px rgba(0,0,0,.65),inset 0 0 0 2px rgba(212,105,138,.55)}
 .ad-card.ad-rarity-legendary{
   border-color:#e8b83f; border-radius:18px 6px 18px 6px;
   box-shadow:0 10px 28px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,217,138,.7),0 0 18px rgba(232,184,63,.35);
@@ -158,7 +158,7 @@
   background:linear-gradient(rgba(10,5,18,.88),rgba(10,5,18,0));
 }
 .ad-card-name{
-  display:block; font-size:clamp(10px,1.05vw,13.5px); font-weight:bold; line-height:1.12;
+  display:block; font-size:clamp(11.5px,1.15vw,14.5px); font-weight:bold; line-height:1.12;
   color:#fff3d9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .ad-card-sub{
@@ -173,7 +173,7 @@
   position:absolute; left:0; right:0; bottom:0; z-index:2;
   padding:16px 8px 33px;
   background:linear-gradient(rgba(10,5,18,0),rgba(10,5,18,.92) 42%);
-  font-size:clamp(8px,.8vw,10.5px); line-height:1.3; color:#f3e2c2;
+  font-size:clamp(9.5px,.9vw,11.5px); line-height:1.32; color:#f3e2c2;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
 }
 /* cost gem: shape encodes rarity too (circle/diamond/hexagon/star-gem) */

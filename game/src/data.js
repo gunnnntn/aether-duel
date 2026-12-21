@@ -12,7 +12,7 @@ const FACTIONS = {
 const LANES = [
  {id:'api',name:'API',color:'#ff7a3c',desc:'Serangan di jalur Api membakar target (1 damage di awal giliran pemiliknya).'},
  {id:'es',name:'ES',color:'#7fd4ff',desc:'Unit yang diserang di jalur Es berpeluang 20% membeku (melewatkan serangan berikutnya).'},
- {id:'badai',name:'BADAI',color:'#c39bff',desc:'Unit di jalur Badai mendapat +1 ATK.'}
+ {id:'badai',name:'BADAI',color:'#b8c7d9',desc:'Unit di jalur Badai mendapat +1 ATK.'}
 ];
 const ARENAS = [
  {id:'sunset',name:'Batu Melayang Senja',unlock:'Arena awal'},
