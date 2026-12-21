@@ -575,7 +575,7 @@ function buildArena(name, THREE) {
       vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
         'varying vec3 vP;uniform vec3 cLow,cMid,cTop,sunDir,sunCol;' +
-        'void main(){float t=clamp(normalize(vP).y*3.2+.92,0.,1.);' +
+        'void main(){float t=clamp(.97-normalize(vP).y*4.2,0.,1.);' +
         'vec3 c=t<.42?mix(cLow,cMid,t/.42):mix(cMid,cTop,(t-.42)/.58);' +
         'float g=max(dot(normalize(vP),sunDir),0.);' +
         'c+=sunCol*pow(g,26.)*.55+sunCol*pow(g,240.)*1.6;' +
@@ -1733,12 +1733,48 @@ function buildArena(name, THREE) {
       return new THREE.OctahedronGeometry(big ? 0.82 : 0.62, 0);
     }), mat, 0, big ? 2.05 : 1.62, 0);
     main.scale.y = 2.15;
+    // Inner core + facet edges so the crystal reads as cut gem, not flat cone.
+    var core = add(g, geo('crycore' + (big ? 'B' : 'S'), function () {
+      return new THREE.OctahedronGeometry(big ? 0.44 : 0.33, 0);
+    }), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: lane.col,
+      emissiveIntensity: 1.1, roughness: 0.25, transparent: true, opacity: 0.55,
+      flatShading: true }), 0, big ? 2.05 : 1.62, 0);
+    core.scale.y = 2.0; core.castShadow = false;
+    var edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(main.geometry),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38 }));
+    edges.scale.copy(main.scale); edges.position.copy(main.position); g.add(edges);
+    // Damage cracks: jagged dark polylines hugging the front facets; opacity
+    // driven by HP in setCrystalHP (invisible at full HP).
+    var crackMat = new THREE.MeshBasicMaterial({ color: 0x140a08, transparent: true, opacity: 0 });
+    var crackPaths = [];
+    var cr = big ? 0.84 : 0.64, cy = big ? 2.05 : 1.62, ch = (big ? 0.82 : 0.62) * 2.15;
+    [[-0.3, 0.75], [0.25, 0.45], [-0.15, 0.1], [0.35, -0.3], [-0.3, -0.65]].forEach(function (s0, ci) {
+      var px = s0[0] * cr, py = cy + s0[1] * ch * 0.5;
+      var path = [];
+      for (var seg = 0; seg <= 4; seg++) {
+        var pz = Math.max(0.06, cr * (1 - Math.abs(py - cy) / (ch * 0.5)) * 0.94);
+        path.push(new THREE.Vector3(px, py, pz + 0.02));
+        px += (rnd() - 0.5) * 0.4 * cr; py -= ch * 0.11;
+      }
+      crackPaths.push(path);
+    });
+    // Tubes, not 1px lines: cracks must read at duel distance.
+    crackPaths.forEach(function (path) {
+      var tube = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 12, big ? 0.045 : 0.038, 5),
+        crackMat);
+      tube.castShadow = false; g.add(tube);
+    });
+    var shardMeshes = [];
     [[-0.72, 0.95, 0.5], [0.74, 1.2, -0.45], [0.45, 0.7, 0.75], [-0.5, 0.62, -0.7]]
       .forEach(function (p) {
         var sh = add(g, geo('cryshard', function () {
           return new THREE.OctahedronGeometry(0.3, 0);
         }), mat, p[0] * (big ? 1 : 0.8), p[1], p[2] * 0.4);
         sh.scale.y = 1.9; sh.rotation.z = p[2] * 0.5;
+        sh.userData.baseRotZ = sh.rotation.z; sh.userData.baseY = p[1];
+        shardMeshes.push(sh);
       });
     var halo = torus(g, big ? 1.02 : 0.8, 0.045, glow(lane.col, 0.55), 0, big ? 2.0 : 1.6, 0);
     halo.rotation.x = Math.PI / 2.25; halo.castShadow = false;
@@ -1757,6 +1793,7 @@ function buildArena(name, THREE) {
     group.add(hpSprite);
     var ref = {
       group: g, mesh: main, material: mat, halo: halo, light: cl,
+      core: core, edges: edges, crackMat: crackMat, shards: shardMeshes,
       hpSprite: hpSprite, side: side, lane: lane.id,
       position: new THREE.Vector3(lane.x, big ? 2.05 : 1.3, CRYSTAL_Z[side])
     };
@@ -1773,7 +1810,7 @@ function buildArena(name, THREE) {
   var lanesOut = LANES.map(function (lane, laneIdx) {
     var strip = box(group, 3.9, 0.14, 12.6, new THREE.MeshStandardMaterial({
       map: stripTex,
-      color: new THREE.Color(lane.col).lerp(new THREE.Color(0x9a8a9e), 0.74),
+      color: new THREE.Color(lane.col).lerp(new THREE.Color(0x6f6257), 0.78),
       roughness: 0.55, emissive: lane.col, emissiveIntensity: 0.04
     }), lane.x, 0.20, -0.4);
     strip.castShadow = false;
@@ -1843,6 +1880,14 @@ function buildArena(name, THREE) {
     var frac = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
     ref.hpSprite.userData.redraw('♥ ' + Math.max(0, hp));
     ref.material.emissiveIntensity = hp <= 0 ? 0.06 : 0.2 + 0.3 * frac;
+    if (ref.crackMat) ref.crackMat.opacity = hp <= 0 ? 0.95 : Math.min(0.95, Math.max(0, (0.9 - frac)) * 1.5);
+    if (ref.core) ref.core.material.emissiveIntensity = hp <= 0 ? 0.08 : 0.35 + 1.15 * frac;
+    if (ref.edges) ref.edges.material.opacity = hp <= 0 ? 0.08 : 0.16 + 0.24 * frac;
+    if (ref.shards) ref.shards.forEach(function (sh, i) {
+      var sag = hp <= 0 ? 1 : Math.max(0, 0.7 - frac) / 0.7;
+      sh.rotation.z = sh.userData.baseRotZ + sag * (i % 2 ? 0.55 : -0.55);
+      sh.position.y = sh.userData.baseY - sag * 0.28;
+    });
     ref.halo.visible = hp > 0;
     ref.light.intensity = hp <= 0 ? 0 : (side === 'opponent' ? 55 : 32) * (0.35 + 0.65 * frac);
     ref.mesh.rotation.z = hp <= 0 ? 0.35 : 0;

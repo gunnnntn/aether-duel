@@ -10,6 +10,19 @@
 const {DATA,ENGINE:E,AI,MODELS,SFX,PHASE1}=window.AD;
 const C=DATA.bySlug, $=id=>document.getElementById(id);
 const LANE_X=[-4.9,0,4.9], SLOT_Z={1:[-3.1,-1.05],0:[1.35,3.55]}, CRY_Z={1:-6.55,0:6.15};
+
+// Drawn inline icons (gun-unslop: no emoji as UI icons). currentColor, .ic sizing in style.css.
+const IC={
+ bolt:'<svg class="ic ic-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>',
+ heart:'<svg class="ic ic-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>',
+ flame:'<svg class="ic ic-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4-3 5.5-3 9a3 3 0 0 0 6 0c0-1.2-.5-2-1-3 2.6 1.3 4 3.8 4 6.5A6.5 6.5 0 0 1 5.5 21 6.8 6.8 0 0 1 5 14c0-5 5-7 7-12z"/></svg>',
+ shield:'<svg class="ic ic-shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 8.7-8 11C7.4 19.7 4 16 4 11V5z"/></svg>',
+ frost:'<svg class="ic ic-frost" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2h2v20h-2zM3.3 6.5l1.7-1 15 8.7-1.7 1zM20.7 6.5l-15 8.7-1.7-1 15-8.7z" transform="rotate(30 12 12)"/></svg>',
+ sick:'<svg class="ic ic-sick" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>',
+ gem:'<svg class="ic ic-gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9z"/></svg>',
+ skull:'<svg class="ic ic-skull" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 1 8 8c0 3-1.6 5-3.5 6.2V20h-9v-3.8C5.6 15 4 13 4 10a8 8 0 0 1 8-8zM8.5 13a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zm7 0a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/></svg>',
+ fuse:'<svg class="ic ic-fuse" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="5.5"/><circle cx="16" cy="12" r="5.5" opacity=".65"/></svg>',
+};
 const slotPos=(side,lane,slot)=>new THREE.Vector3(LANE_X[lane],0.27,SLOT_Z[side][slot]);
 const cryPos=(side,lane)=>new THREE.Vector3(LANE_X[lane],side?2.0:1.35,CRY_Z[side]);
 
@@ -78,7 +91,7 @@ function startDraft(){
       ${f.blurb||(key==='Olympus'?'Petir &amp; buff. Damage langsung, serangan ganda, kebangkitan Phoenix.':
         key==='Sea'?'Kontrol ombak. Bekukan, tarik, sembuhkan kristal, tentakel Kraken.':
         'Jiwa &amp; kebangkitan. Hisap nyawa, bangkit dari kubur, tatapan Medusa.')}<br>
-      <b style="color:#ffd98a">Hero power — ${f.hero.name} (2⚡):</b> ${f.hero.desc}</div>`;
+      <b style="color:#ffd98a">Hero power — ${f.hero.name} (2 energi):</b> ${f.hero.desc}</div>`;
     d.onclick=()=>{ selFaction=key; SFX.click(); draftPick=0; draftDeck=[];
       $('btn-draft-auto').classList.remove('hidden'); nextDraftPick(); };
     area.appendChild(d);
@@ -232,7 +245,7 @@ function initGL(){
         p.y-=1.6;
         const src=opts&&opts.profile&&opts.profile.slug;
         if(src==='burn'||src==='poison')
-          dmgFloat(p,(src==='burn'?'🔥 ':'☠ ')+text,'small');
+          dmgFloat(p,(src==='burn'?IC.flame+' ':IC.skull+' ')+text,'small');
         else dmgFloat(p,text,opts&&(opts.kind==='heal'||opts.kind==='small')?opts.kind:'');
       },
       onCamera:(kind,amount)=>{
@@ -415,7 +428,7 @@ function updateLabels(){
     const p=project(root.position,0.12);
     plate.style.display=''; plate.style.left=p.x+'px';
     plate.style.top=(Math.min(p.y+6,bbTop-76)-(u.side===0&&u.slot===1?30:0))+'px'; // clears hand/chips; back-slot plate lifted so same-lane plates don't stack
-    const st=(u.root>0?'❄':'')+(u.burn>0?'🔥':'')+(u.shield>0?'🛡':'')+(u.sick?'💤':'');
+    const st=(u.root>0?IC.frost:'')+(u.burn>0?IC.flame:'')+(u.shield>0?IC.shield:'')+(u.sick?IC.sick:'');
     plate.innerHTML=`<span class="nm">${C[u.slug].name}${st?' '+st:''}</span>
       <span class="atk">${E.effAtk(G.state,u)}</span><span class="hp${u.hp<u.maxHp?' hurt':''}">${u.hp}</span>`;
   }
@@ -423,7 +436,7 @@ function updateLabels(){
 }
 function dmgFloat(worldPos,text,cls){
   const p=project(worldPos,1.6), d=document.createElement('div');
-  d.className='dmg-float '+(cls||''); d.textContent=text;
+  d.className='dmg-float '+(cls||''); d.innerHTML=text; // callers pass numbers + IC icons only
   d.style.left=p.x+'px'; d.style.top=p.y+'px';
   $('labels').appendChild(d); setTimeout(()=>d.remove(),1100);
 }
@@ -484,17 +497,17 @@ $('btn-resume').onclick=()=>{
 function refreshHUD(){
   if(!G) return; const s=G.state, me=s.sides[0], foe=s.sides[1];
   $('opp-chip').innerHTML=`<b>${G.opp.name}</b> · ${DATA.FACTIONS[foe.faction].name}<br>
-    ❤ ${foe.life} · tangan ${foe.hand.length} · dek ${foe.deck.length} · ⚡ ${foe.energy}/${foe.maxEnergy}
+    ${IC.heart} ${foe.life} · tangan ${foe.hand.length} · dek ${foe.deck.length} · ${IC.bolt} ${foe.energy}/${foe.maxEnergy}
     ${foe.artefact?'<br>artefak: '+C[foe.artefact].name:''}`;
   const emp=E.empoweredLane?E.empoweredLane(s):-1;
   $('round-chip').innerHTML=`RONDE ${s.round} · ${s.turn===0?'GILIRANMU':'GILIRAN LAWAN'}`+
     (emp>=0?`<br><span class="emp">Jalur ${DATA.LANES[emp].name} menguat!</span>`:'');
   $('player-chip').innerHTML=`<b>Kamu</b> · ${DATA.FACTIONS[me.faction].name}<br>
-    ❤ ${me.life} · ⚡ <b>${me.energy}</b>/${me.maxEnergy} · dek ${me.deck.length}
+    ${IC.heart} ${me.life} · ${IC.bolt} <b>${me.energy}</b>/${me.maxEnergy} · dek ${me.deck.length}
     ${me.artefact?'<br>artefak: '+C[me.artefact].name:''}`;
   const hero=DATA.FACTIONS[me.faction].hero;
   const hb=$('btn-hero');
-  hb.innerHTML=`${hero.name} (2⚡)`;
+  hb.innerHTML=`${hero.name} (2${IC.bolt})`;
   hb.title=hero.desc;
   hb.disabled=!(s.turn===0&&!G.busy&&!me.heroUsed&&me.energy>=2&&!G.over);
   $('btn-end').disabled=!(s.turn===0&&!G.busy&&!G.over);
@@ -506,11 +519,11 @@ function updateFuseButton(){
     const a=E.unitById(G.state,G.fusePair[0]),bb=E.unitById(G.state,G.fusePair[1]);
     if(a&&bb){ const slug=E.previewFusion(G.state,a,bb);
       b.classList.remove('hidden');
-      if(!slug){ b.textContent='🧬 Fusion butuh gabungan biaya ≥4';
+      if(!slug){ b.innerHTML=IC.fuse+' Fusion butuh gabungan biaya ≥4';
         b.disabled=true;
-        hint(`${C[a.slug].name} (${C[a.slug].cost}⚡) + ${C[bb.slug].name} (${C[bb.slug].cost}⚡) = ${E.combinedCost(a,bb)}⚡ — fusion butuh gabungan biaya minimal 4.`);
+        hint(`${C[a.slug].name} (${C[a.slug].cost} energi) + ${C[bb.slug].name} (${C[bb.slug].cost} energi) = ${E.combinedCost(a,bb)} energi — fusion butuh gabungan biaya minimal 4.`);
         return; }
-      b.textContent=`🧬 FUSION → ${C[slug].name} (1⚡)`;
+      b.innerHTML=`${IC.fuse} FUSION → ${C[slug].name} (1${IC.bolt})`;
       b.disabled=G.busy||G.state.sides[0].energy<1;
       hint(`${C[a.slug].name} + ${C[bb.slug].name} → ${C[slug].name} (${C[slug].atk}/${C[slug].hp}, ${C[slug].effect}). Klik FUSION untuk menyatukan!`);
       return; }
@@ -553,7 +566,7 @@ function onHandClick(i){
   if(G.selHand===i){ clearTargeting(); hint(null); return; }
   const slug=G.state.sides[0].hand[i], c=C[slug];
   if(c.type==='Fusion'){ SFX.error(); hint(`${c.name} kartu fusion — tidak bisa dimainkan dari tangan, hanya lahir dari fusion dua unit.`); return; }
-  if(c.cost>G.state.sides[0].energy){ SFX.error(); hint(`Energi kurang: ${c.name} butuh ${c.cost}⚡.`); return; }
+  if(c.cost>G.state.sides[0].energy){ SFX.error(); hint(`Energi kurang: ${c.name} butuh ${c.cost} energi.`); return; }
   G.selHand=i; G.selUnit=null; G.fusePair=null; updateFuseButton(); renderHand();
   if(c.type==='Unit'){
     G.targeting={kind:'unit'};
@@ -632,7 +645,7 @@ function onSlotClick(side,lane,slot){
     const canMove=['moveOnce','nezhaWheels','wukongStaff'].includes(C[u.slug].fx)&&!u.moved;
     if(canMove) markSlots((s2,l2,sl2)=>s2===0&&l2!==lane&&!G.state.board[l2][0][sl2]);
     else slotHits.forEach(d=>d.classList.remove('targetable','enemy-target'));
-    hint(`${C[u.slug].name} dipilih. Klik unitmu lain di jalur ${DATA.LANES[lane].name} untuk FUSION (1⚡)`+
+    hint(`${C[u.slug].name} dipilih. Klik unitmu lain di jalur ${DATA.LANES[lane].name} untuk FUSION (1 energi)`+
       (canMove?', atau klik slot kosong jalur lain untuk pindah (Arus).':'.'));
     updateFuseButton(); return;
   }
@@ -818,7 +831,7 @@ async function arrivalAnim(root,side,lane,slot,slug,opts){
     new THREE.MeshBasicMaterial({map:cardTexture(slug),transparent:true,side:THREE.DoubleSide}));
   cardMesh.position.copy(target).y+=1.15; scene.add(cardMesh);
   const col=[0xff7a3c,0x7fd4ff,0xb8c7d9][lane];
-  if(big){ SFX.legendary(lane); banner(opts.fusion?'🧬 FUSION!':'✨ '+c.name.toUpperCase(),
+  if(big){ SFX.legendary(lane); banner(opts.fusion?'FUSION!':c.name.toUpperCase(),
       `${c.epithet} · ${c.effect}`,3400);
     // Safe arrival framing: pull toward centre + well back/high so the camera never
     // enters the crystal arch/pillars and the whole form + lane stay in frame.
@@ -875,7 +888,7 @@ async function animateEvent(e){
       break; }
     case 'fusionStart': {
       SFX.fusion();
-      banner('🧬 FUSION!',`${C[e.parts[0]].name} + ${C[e.parts[1]].name} → ${C[e.slug].name}`,2000);
+      banner('FUSION!',`${C[e.parts[0]].name} + ${C[e.parts[1]].name} → ${C[e.slug].name}`,2000);
       const target=slotPos(e.side,e.lane,e.slot);
       burst(target.clone().add(new THREE.Vector3(0,1.2,0)),0xc39bff,110,3.2,3.6);
       shake=Math.max(shake,0.28);
@@ -920,7 +933,7 @@ async function animateEvent(e){
       const root=models.get(e.uid);
       // Themed hit: light impact + flash + knockback, pose='hit' (same pose
       // system as fallback), and the single damage number via the
-      // damageNumber callback. Shielded (amount 0) gets its calm ring + '🛡 0'.
+      // damageNumber callback. Shielded (amount 0) gets its calm ring + shield-icon 0.
       if(anim){ if(e.amount>0) SFX.hit(); await anim.hit(e,root); break; }
       const p=root?root.position.clone():slotPos(e.side,e.lane,e.slot);
       if(e.amount>0){ dmgFloat(p,'-'+e.amount); SFX.hit();
@@ -928,7 +941,7 @@ async function animateEvent(e){
         if(root){ root.userData.pose='hit';
           await tween(0.3,(k,raw)=>root.userData.posePhase=raw);
           root.userData.pose=null; root.userData.posePhase=null; }
-      } else dmgFloat(p,'🛡 0','small');
+      } else dmgFloat(p,IC.shield+' 0','small');
       break; }
     case 'death': {
       SFX.death();
@@ -947,20 +960,20 @@ async function animateEvent(e){
       logLine(`Kristal ${DATA.LANES[e.lane].name} ${e.side===0?'kamu':'lawan'} kena ${e.amount} (sisa ${e.hp}).`);
       if(arenaObj) arenaObj.setCrystalHP(e.lane,e.side===0?'player':'opponent',e.hp,30);
       // Impact deferred from the attack event lands here (themed, one
-      // '💎 -n' number, capped shake via onCamera); fallback keeps the
+      // gem-icon '-n' number, capped shake via onCamera); fallback keeps the
       // original burst + shake. Also covers spell/hero crystal damage.
       if(anim){ await anim.crystalHit(e); break; }
       shake=Math.max(shake,0.2);
       const p=cryPos(e.side,e.lane);
-      dmgFloat(p,'💎 -'+e.amount);
+      dmgFloat(p,IC.gem+' -'+e.amount);
       burst(p,DATA.LANES[e.lane].color==='#ff7a3c'?0xff7a3c:e.lane===1?0x7fd4ff:0xb8c7d9,42,2.6,3);
       await wait(0.28);
       break; }
     case 'lifeDamage':
-      dmgFloat(cryPos(e.side,1),'❤ -'+e.amount);
+      dmgFloat(cryPos(e.side,1),IC.heart+' -'+e.amount);
       logLine(`Nyawa ${e.side===0?'kamu':G.opp.name} berkurang ${e.amount} (sisa ${e.life}).`);
       break;
-    case 'healCrystal': dmgFloat(cryPos(e.side,e.lane),'💎 +'+e.amount,'heal'); break;
+    case 'healCrystal': dmgFloat(cryPos(e.side,e.lane),IC.gem+' +'+e.amount,'heal'); break;
     case 'healLife': case 'healUnit': {
       const root=e.uid?models.get(e.uid):null;
       dmgFloat(root?root.position.clone():cryPos(e.side,1),'+'+e.amount,'heal'); break; }
@@ -991,19 +1004,19 @@ async function animateEvent(e){
     case 'hero': {
       SFX.hero();
       const hero=DATA.FACTIONS[G.state.sides[e.side].faction].hero;
-      banner('⚡ '+hero.name.toUpperCase(),e.side===0?'Hero power kamu!':'Hero power lawan!',1300);
+      banner(hero.name.toUpperCase(),e.side===0?'Hero power kamu!':'Hero power lawan!',1300);
       burst(cryPos(1-e.side,e.lane||1),0xffd98a,50,2.8,3.2);
       await wait(0.55);
       break; }
     case 'freeze': case 'frozenSkip': {
       SFX.freeze();
       const root=models.get(e.uid);
-      if(root){ dmgFloat(root.position.clone(),'❄','small');
+      if(root){ dmgFloat(root.position.clone(),IC.frost,'small');
         burst(root.position.clone().add(new THREE.Vector3(0,1.1,0)),0x7fd4ff,22,1.4,1.8); }
       break; }
     case 'burnTick': case 'poisonTick':
       // No float here: the damage event that immediately follows plays the
-      // hit VFX and the single '🔥/☠ -n' number (see damageNumber above).
+      // hit VFX and the single flame/skull '-n' number (see damageNumber above).
       break;
     case 'debuff': { const root=models.get(e.uid);
       if(root) dmgFloat(root.position.clone(),e.text,'small'); break; }
@@ -1023,11 +1036,11 @@ async function animateEvent(e){
         placeModel(root,e.side,e.lane,e.slot); root.userData.animating=false; }
       break; }
     case 'lastStand':
-      banner('🔥 LAST STAND!',e.side===0?'Kristalmu sekarat: +1 energi & tarik 1 kartu!':'Kristal lawan sekarat — ia dapat +1 energi & 1 kartu!',1900);
+      banner('LAST STAND!',e.side===0?'Kristalmu sekarat: +1 energi & tarik 1 kartu!':'Kristal lawan sekarat — ia dapat +1 energi & 1 kartu!',1900);
       SFX.legendary(lane); await wait(0.7);
       break;
     case 'turnStart':
-      if(e.side===0){ G.timer=90; logLine(`— Ronde ${e.round}, giliranmu (⚡${e.energy}) —`); }
+      if(e.side===0){ G.timer=90; logLine(`— Ronde ${e.round}, giliranmu (energi ${e.energy}) —`); }
       break;
     case 'combatStart': logLine('⚔ Unit menyerang otomatis!'); break;
     case 'draw': if(e.side===0) logLine('Kamu menarik 1 kartu.'); break;
@@ -1042,7 +1055,7 @@ const TUT=[
  ['Mainkan kartu','Klik kartu di tanganmu, lalu klik slot kosong yang menyala di jalur mana pun. Kartu itu langsung muncul sebagai wujud 3D hidup di arena — coba sekarang setelah tutorial ini.'],
  ['Energi & giliran','Energi mulai 3, naik +1 tiap giliran (maks 8) dan terisi penuh. Kamu menarik 1 kartu tiap giliran. Ada timer 90 detik per giliran.'],
  ['Serangan otomatis','Saat kamu menekan SELESAI GILIRAN, unitmu menyerang unit lawan di jalurnya. Jalur tanpa penjaga menembus kristal! Unit yang baru dimainkan menyerang mulai giliran berikutnya.'],
- ['Fusion & hero power','Klik dua unitmu di jalur yang sama untuk FUSION jadi makhluk lebih kuat (1⚡) — ada fusion rahasia! Hero power kubumu bisa dipakai sekali per giliran (2⚡). Hati-hati: Kabut Styx bisa membelah fusion.'],
+ ['Fusion & hero power','Klik dua unitmu di jalur yang sama untuk FUSION jadi makhluk lebih kuat (1 energi) — ada fusion rahasia! Hero power kubumu bisa dipakai sekali per giliran (2 energi). Hati-hati: Kabut Styx bisa membelah fusion.'],
  ['Last Stand & jalur','Kristal ≤8 HP memicu Last Stand: +1 energi & tarik 1 kartu (sekali). Jalur Api membakar, Es membekukan, Badai memberi +1 ATK — dan satu jalur menguat bergantian tiap ronde. Selamat bertarung!'],
 ];
 let tutorialStep=-1;
