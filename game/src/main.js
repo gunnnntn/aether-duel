@@ -1037,7 +1037,7 @@ async function animateEvent(e){
       break; }
     case 'lastStand':
       banner('LAST STAND!',e.side===0?'Kristalmu sekarat: +1 energi & tarik 1 kartu!':'Kristal lawan sekarat — ia dapat +1 energi & 1 kartu!',1900);
-      SFX.legendary(lane); await wait(0.7);
+      SFX.legendary(e.lane??1); await wait(0.7);
       break;
     case 'turnStart':
       if(e.side===0){ G.timer=90; logLine(`— Ronde ${e.round}, giliranmu (energi ${e.energy}) —`); }
