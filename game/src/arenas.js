@@ -424,16 +424,32 @@ function buildArena(name, THREE) {
     speckle(g, w, h, 6000, ['#160e16', '#8a6e7c', '#c09a80'], 0.3, 3.4);
   });
   rockTex.wrapS = rockTex.wrapT = THREE.RepeatWrapping;
+  // Neutral cloud texture (lit crown, shaded belly, flatter base) — the
+  // arena palette tint (P.clouds) supplies the colour, so sunset clouds are
+  // cream-pink and underworld mist green-grey from the same drawing.
+  var cloudRng = makeRng(hashId(P.id + '-cloudtex')); // own stream: no prop reshuffle
   var cloudTex = cnv(256, 160, function (g, w, h) {
     g.clearRect(0, 0, w, h);
-    for (var i = 0; i < 46; i++) {
-      var x = 30 + rnd() * (w - 60), y = 52 + rnd() * (h - 86), r = 16 + rnd() * 42;
-      var gr = g.createRadialGradient(x, y - r * 0.25, 2, x, y, r);
-      gr.addColorStop(0, 'rgba(255,240,230,.34)');
-      gr.addColorStop(0.6, 'rgba(240,210,210,.18)');
-      gr.addColorStop(1, 'rgba(240,210,210,0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    var puffs = [];
+    for (var i = 0; i < 40; i++) {
+      var x = 34 + cloudRng() * (w - 68);
+      var lift = 1 - Math.abs(x - w / 2) / (w / 2); // taller in the middle
+      puffs.push({ x: x, y: 96 - lift * 34 - cloudRng() * 16, r: 15 + cloudRng() * 34 });
     }
+    puffs.forEach(function (p) { // shaded belly first, offset down
+      var gr = g.createRadialGradient(p.x, p.y + p.r * 0.3, 2, p.x, p.y + p.r * 0.3, p.r);
+      gr.addColorStop(0, 'rgba(138,144,160,.44)');
+      gr.addColorStop(0.65, 'rgba(138,144,160,.22)');
+      gr.addColorStop(1, 'rgba(148,154,168,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y + p.r * 0.3, p.r, 0, 7); g.fill();
+    });
+    puffs.forEach(function (p) { // lit crown
+      var gr = g.createRadialGradient(p.x, p.y - p.r * 0.35, 2, p.x, p.y, p.r);
+      gr.addColorStop(0, 'rgba(255,255,255,.58)');
+      gr.addColorStop(0.6, 'rgba(238,240,244,.30)');
+      gr.addColorStop(1, 'rgba(238,240,244,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+    });
   });
   var aoTex = cnv(256, 256, function (g, w, h) {
     var gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
@@ -642,6 +658,30 @@ function buildArena(name, THREE) {
     group.add(sp);
     anim.drift.push({ mesh: sp, baseX: sp.position.x, range: 14 + rnd() * 18,
       speed: 0.008 + rnd() * 0.014, phase: rnd() * 6.28 });
+  }
+  // Near sky layer: the duel camera pitches down ~29deg, so the visible sky
+  // band sits just above the deck horizon — clouds there must live at
+  // y 0..7, z -34..-58 (behind pillars/crystals, never over lane labels).
+  // Own RNG stream so adding this layer does not reshuffle arena props.
+  // Sea/underworld get low thin mist instead of sky clouds (same sprites,
+  // lower + fainter); volcano reads as smoke via its palette tint.
+  var nrnd = makeRng(hashId(P.id + '-nearcloud'));
+  var lowMist = P.id === 'sea' || P.id === 'underworld';
+  var nearMat = new THREE.SpriteMaterial({
+    map: cloudTex, color: P.clouds, transparent: true,
+    opacity: Math.min(0.82, P.cloudOpacity * (lowMist ? 0.6 : 1.3)),
+    depthWrite: false, fog: false
+  });
+  var nearCount = Math.max(6, Math.round((P.cloudCount || 30) * 0.4));
+  for (var ni = 0; ni < nearCount; ni++) {
+    var nsp = new THREE.Sprite(nearMat);
+    var nx = -40 + (ni + 0.15 + nrnd() * 0.7) / nearCount * 80;
+    nsp.position.set(nx, (lowMist ? -0.5 : 1.2) + nrnd() * (lowMist ? 3.5 : 5.6),
+      -34 - nrnd() * 24);
+    var ns = 17 + nrnd() * 16; nsp.scale.set(ns, ns * 0.42, 1);
+    group.add(nsp);
+    anim.drift.push({ mesh: nsp, baseX: nsp.position.x, range: 5 + nrnd() * 7,
+      speed: 0.006 + nrnd() * 0.01, phase: nrnd() * 6.28 });
   }
 
   // Ambient particles: behaviour is part of the arena identity.
@@ -1801,17 +1841,40 @@ function buildArena(name, THREE) {
     return ref;
   }
 
-  var stripTex = floorTex.clone();
+  // Lane strips are neutral cut-stone slabs, identical in all three lanes:
+  // lane identity is carried by the coloured edge rails, slot rings, shape
+  // pips, arrow, marker, crystal and label — not by a saturated strip fill
+  // (the old floor-texture clone made Api read red and Es teal wall-to-wall).
+  var stripRng = makeRng(hashId(P.id + '-strip'));
+  var stripTex = cnv(512, 512, function (g, w, h) {
+    g.fillStyle = 'hsl(218,7%,30%)'; g.fillRect(0, 0, w, h); // grout
+    for (var r = 0; r < 4; r++) {
+      var off = (r % 2) * 128;
+      for (var x = -1; x < 3; x++) {
+        g.fillStyle = 'hsl(' + (214 + stripRng() * 10) + ',' + (5 + stripRng() * 4) +
+          '%,' + (40 + stripRng() * 9) + '%)';
+        g.fillRect(x * 256 + off + 4, r * 128 + 4, 248, 120);
+        g.fillStyle = 'rgba(255,255,255,.09)';
+        g.fillRect(x * 256 + off + 4, r * 128 + 4, 248, 5);
+        g.fillStyle = 'rgba(0,0,0,.30)';
+        g.fillRect(x * 256 + off + 4, r * 128 + 117, 248, 7);
+      }
+    }
+    for (var i = 0; i < 2600; i++) {
+      g.fillStyle = ['#23262c', '#9aa0a8', '#c8ccd2'][(stripRng() * 3) | 0];
+      g.globalAlpha = stripRng() * 0.22;
+      var s = 1 + stripRng() * 2.6; g.fillRect(stripRng() * w, stripRng() * h, s, s);
+    }
+    g.globalAlpha = 1;
+  });
   stripTex.wrapS = stripTex.wrapT = THREE.RepeatWrapping;
-  stripTex.repeat.set(1.5, 4.5); stripTex.needsUpdate = true;
+  stripTex.repeat.set(1.5, 4.5);
   // Colour-blind-safe lane identity: colour AND shape (API triangle,
   // ES diamond, BADAI pentagon) on markers, arrows and slot-ring ornaments.
   var LANE_SHAPE = [3, 4, 5];
   var lanesOut = LANES.map(function (lane, laneIdx) {
     var strip = box(group, 3.9, 0.14, 12.6, new THREE.MeshStandardMaterial({
-      map: stripTex,
-      color: new THREE.Color(lane.col).lerp(new THREE.Color(0x6f6257), 0.78),
-      roughness: 0.55, emissive: lane.col, emissiveIntensity: 0.04
+      map: stripTex, color: 0xe8e4dc, roughness: 0.62
     }), lane.x, 0.20, -0.4);
     strip.castShadow = false;
     [-1.98, 1.98].forEach(function (dx) {
